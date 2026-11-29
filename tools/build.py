@@ -17,6 +17,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -51,6 +52,19 @@ def encrypt(pub, plaintext: bytes) -> bytes:
 def opaque_name(rel: str) -> str:
     # Nazwy plików w repo nie zdradzają treści.
     return hashlib.sha256(("kpg:" + rel).encode()).hexdigest()[:24] + ".bin"
+
+
+def stamp_assets():
+    """Wersjonuje zasoby w index.html (?v=hash), żeby przeglądarki nie trzymały starego CSS/JS."""
+    h = hashlib.sha256()
+    for f in sorted((ROOT / "assets").glob("*")):
+        if f.suffix in (".css", ".js"):
+            h.update(f.read_bytes())
+    v = h.hexdigest()[:8]
+    idx = ROOT / "index.html"
+    txt = re.sub(r'(assets/[\w.-]+\.(?:css|js))\?v=\w+', r'\1?v=' + v, idx.read_text())
+    idx.write_text(txt)
+    print("wersja zasobów:", v)
 
 
 def main():
@@ -90,6 +104,7 @@ def main():
     wanted.add("catalog.bin")
 
     stamps_file.write_text(json.dumps(stamps, indent=1))
+    stamp_assets()
     for f in out.iterdir():
         if f.name not in wanted:
             f.unlink()
