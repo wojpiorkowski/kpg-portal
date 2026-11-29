@@ -3,6 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
+import { mountNotes } from './notes.js';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -256,6 +257,21 @@ import { firebaseConfig } from './firebase-config.js';
     if (endEl && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { store.set(`read:${s.id}:${l.n}`, true); io.disconnect(); } });
       io.observe(endEl);
+    }
+    const reportEl = $('.report');
+    if (reportEl) {
+      const nid = `${s.id}_${l.n}`, me = emailOf(state.user);
+      const ref = () => doc(db, 'notes', me, 'lessons', nid);
+      mountNotes(reportEl, {
+        async load() {
+          try { const d = await getDoc(ref()); if (d.exists()) { const items = d.data().items || []; store.set('notes:' + nid, items); return items; } return store.get('notes:' + nid, []); }
+          catch (e) { return store.get('notes:' + nid, []); }
+        },
+        async save(items) {
+          store.set('notes:' + nid, items);
+          await setDoc(ref(), { items, updatedAt: serverTimestamp() });
+        },
+      });
     }
     if (data.flashcards?.length) mountFlashcards($('#fc-slot'), data.flashcards, `${s.id}:${l.n}`);
     if (data.quiz?.length) mountQuiz($('#quiz-slot'), data.quiz, s.id, l.n);

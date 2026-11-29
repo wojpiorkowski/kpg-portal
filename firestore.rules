@@ -20,6 +20,11 @@ service cloud.firestore {
       allow delete: if admin() && userEmail != email();
     }
 
+    // Prywatne notatki użytkownika do raportów: notes/{e-mail}/lessons/{przedmiot_numer}.
+    match /notes/{userEmail}/lessons/{docId} {
+      allow read, write: if member() && userEmail == email();
+    }
+
     // Klucz do odszyfrowania materiałów: tylko dla kont z listy. Zapis wyłącznie z konsoli.
     match /secrets/{docId} {
       allow get: if member();

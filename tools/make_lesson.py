@@ -63,6 +63,20 @@ def insert_figures(md_text: str, figs: list) -> str:
     return "\n".join(out)
 
 
+CITE_RE = re.compile(r"\s*[\[(](?:[^\]\[()]{0,30}?)?(?:[Ss]lajd|[Ss]lajdy|[Ww]ykład\s*\d)[^\]\[()]{0,80}[\])]")
+
+
+def strip_cites(x):
+    """Usuwa odwołania do źródeł typu [Slajd 18, Slajd 32] z tekstu (także zagnieżdżone w JSON-ie)."""
+    if isinstance(x, str):
+        return re.sub(r"(?<=\S) +([.,;:])(?=\s|$)", r"\1", CITE_RE.sub("", x))
+    if isinstance(x, list):
+        return [strip_cites(i) for i in x]
+    if isinstance(x, dict):
+        return {k: strip_cites(v) for k, v in x.items()}
+    return x
+
+
 LIST_RE = re.compile(r"^\s*([*+-]|\d+[.)])\s+")
 
 
@@ -92,7 +106,7 @@ def fix_lists(md: str) -> str:
 
 
 def render_report(md_text: str, figs=None) -> str:
-    md_text = fix_lists(md_text)
+    md_text = fix_lists(strip_cites(md_text))
     # Pierwszy nagłówek H1 to tytuł lekcji, który strona pokazuje osobno.
     figs = figs or []
     md_text = re.sub(r"\A\s*#\s+.*\n", "", md_text, count=1)
@@ -122,11 +136,11 @@ def main():
 
     quiz = raw / f"{p}_test.json"
     if quiz.exists():
-        lesson["quiz"] = json.loads(quiz.read_text(encoding="utf-8"))["quiz"]
+        lesson["quiz"] = strip_cites(json.loads(quiz.read_text(encoding="utf-8"))["quiz"])
 
     cards = raw / f"{p}_fiszki.json"
     if cards.exists():
-        lesson["flashcards"] = json.loads(cards.read_text(encoding="utf-8"))
+        lesson["flashcards"] = strip_cites(json.loads(cards.read_text(encoding="utf-8")))
 
     parts = sorted(raw.glob(f"{p}_audio.part*"))  # do 9 części
     single = raw / f"{p}_audio.m4a"
