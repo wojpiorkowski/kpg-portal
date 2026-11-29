@@ -105,6 +105,28 @@ def fix_lists(md: str) -> str:
     return "\n".join(out)
 
 
+def pdf_title(content, sid, n):
+    try:
+        cat = json.loads((content / "catalog.json").read_text(encoding="utf-8"))
+        subj = next(x for x in cat["subjects"] if x["id"] == sid)
+        lesson = next(x for x in subj["lessons"] if x["n"] == n)
+        return f"Prezentacja – lekcja {n}: {lesson['title']}"
+    except Exception:
+        return f"Prezentacja – lekcja {n}"
+
+
+def write_pdf(src, dst, title):
+    """Kopiuje PDF z czytelnym tytułem w metadanych (przeglądarka pokazuje go zamiast nazwy-UUID)."""
+    try:
+        from pypdf import PdfReader, PdfWriter
+        w = PdfWriter(clone_from=PdfReader(str(src)))
+        w.add_metadata({"/Title": title})
+        with open(dst, "wb") as f:
+            w.write(f)
+    except Exception:
+        dst.write_bytes(src.read_bytes())
+
+
 def render_report(md_text: str, figs=None) -> str:
     md_text = fix_lists(strip_cites(md_text))
     # Pierwszy nagłówek H1 to tytuł lekcji, który strona pokazuje osobno.
@@ -138,6 +160,10 @@ def main():
     if quiz.exists():
         lesson["quiz"] = strip_cites(json.loads(quiz.read_text(encoding="utf-8"))["quiz"])
 
+    mini = raw / f"{p}_mini.json"
+    if mini.exists():
+        lesson["mini"] = strip_cites(json.loads(mini.read_text(encoding="utf-8")))
+
     cards = raw / f"{p}_fiszki.json"
     if cards.exists():
         lesson["flashcards"] = strip_cites(json.loads(cards.read_text(encoding="utf-8")))
@@ -153,7 +179,7 @@ def main():
 
     pdf = raw / f"{p}_prezentacja.pdf"
     if pdf.exists():
-        (out / "slides.pdf").write_bytes(pdf.read_bytes())
+        write_pdf(pdf, out / "slides.pdf", pdf_title(content, sid, n))
         lesson["slides"] = "slides.pdf"
 
     png = raw / f"{p}_infografika.png"

@@ -108,12 +108,15 @@ import { mountNotes } from './notes.js';
   function lessonProgress(sid, n) { return store.get(`done:${sid}:${n}`, null); }
   // Postęp w lekcji: raport przeczytany + fiszki opanowane + test (każdy po 1/3)
   function lessonStats(sid, n) {
-    const read = store.get(`read:${sid}:${n}`, false);
+    const mt = store.get(`minit:${sid}:${n}`, 0);
+    const mp = Object.keys(store.get(`mini:${sid}:${n}`, {})).length;
+    const read = mt ? mp >= mt : store.get(`read:${sid}:${n}`, false);
+    const readFrac = mt ? Math.min(1, mp / mt) : (read ? 1 : 0);
     const fc = store.get(`fc:${sid}:${n}`, []).length;
     const fct = store.get(`fct:${sid}:${n}`, 0);
     const q = lessonProgress(sid, n);
-    const parts = [read ? 1 : 0, fct ? Math.min(1, fc / fct) : 0, q ? q.score / q.total : 0];
-    return { read, fc, fct, q, pct: Math.round((parts[0] + parts[1] + parts[2]) / 3 * 100) };
+    const parts = [readFrac, fct ? Math.min(1, fc / fct) : 0, q ? q.score / q.total : 0];
+    return { read, mp, mt, fc, fct, q, pct: Math.round((parts[0] + parts[1] + parts[2]) / 3 * 100) };
   }
   function subjectPct(sc) {
     const total = sc.lessons.length || 10;
@@ -159,7 +162,33 @@ import { mountNotes } from './notes.js';
         <h1>Twoje lekcje</h1>
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, prezentacja, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
-      <div class="grid">${cards}</div>`;
+      <div class="grid">${cards}</div>
+      <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>`;
+    loadAllNotes();
+  }
+
+  async function loadAllNotes() {
+    const box = $('#all-notes-list');
+    if (!box) return;
+    const me = emailOf(state.user);
+    try {
+      const snap = await getDocs(collection(db, 'notes', me, 'lessons'));
+      const rows = [];
+      snap.forEach((d) => {
+        if (d.id.endsWith('_progress')) return;
+        const [sid, n] = d.id.split('_');
+        const subj = state.catalog.subjects.find((x) => x.id === sid);
+        const lesson = subj?.lessons.find((l) => String(l.n) === n);
+        (d.data().items || []).forEach((it) => rows.push({ sid, n, subj, lesson, ...it }));
+      });
+      rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+      if (!rows.length) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie masz jeszcze notatek. Zaznacz fragment raportu w lekcji, aby dodać pierwszą.</p>'; return; }
+      box.className = 'notes-list';
+      box.innerHTML = rows.map((r) => `<a class="note-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}">
+        <small>${esc(r.subj?.name || r.sid)} · Lekcja ${esc(r.n)}${r.lesson ? ': ' + esc(r.lesson.title) : ''}</small>
+        <blockquote>${esc(r.quote.length > 200 ? r.quote.slice(0, 200) + '…' : r.quote)}</blockquote>${r.note ? `<p>${esc(r.note)}</p>` : ''}</a>`).join('');
+      box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('kpg:goto', a.dataset.goto); } catch (e) { /* nic */ } }));
+    } catch (e) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie udało się wczytać notatek (brak połączenia lub uprawnień).</p>'; }
   }
 
   // ---------- przedmiot ----------
@@ -169,7 +198,7 @@ import { mountNotes } from './notes.js';
     const items = s.lessons.map((l) => {
       const st = lessonStats(s.id, l.n);
       const done = st.pct >= 100;
-      const chips = l.ready ? `<span class="tag ${st.read ? 'ok' : ''}">raport ${st.read ? '✓' : '–'}</span><span class="tag ${st.fct && st.fc >= st.fct ? 'ok' : ''}">fiszki ${st.fct ? st.fc + '/' + st.fct : '–'}</span><span class="tag ${st.q ? 'ok' : ''}">test ${st.q ? st.q.score + '/' + st.q.total : '–'}</span>` : '';
+      const chips = l.ready ? `<span class="tag ${st.read ? 'ok' : ''}">raport ${st.mt ? st.mp + '/' + st.mt : (st.read ? '✓' : '–')}</span><span class="tag ${st.fct && st.fc >= st.fct ? 'ok' : ''}">fiszki ${st.fct ? st.fc + '/' + st.fct : '–'}</span><span class="tag ${st.q ? 'ok' : ''}">test ${st.q ? st.q.score + '/' + st.q.total : '–'}</span>` : '';
       const bar = l.ready ? `<div class="progress thin"><span style="width:${st.pct}%"></span></div>` : '';
       const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${l.ready ? '' : '<span class="tag">wkrótce</span>'}</h3><p>${esc(l.scope || '')}</p>${l.ready ? `<div class="chips">${chips}</div>${bar}` : ''}</div>`;
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
@@ -259,10 +288,14 @@ import { mountNotes } from './notes.js';
       io.observe(endEl);
     }
     const reportEl = $('.report');
+    if (reportEl && data.mini) mountMini(reportEl, data.mini, s.id, l.n);
     if (reportEl) {
       const nid = `${s.id}_${l.n}`, me = emailOf(state.user);
       const ref = () => doc(db, 'notes', me, 'lessons', nid);
+      let gotoId = null;
+      try { gotoId = sessionStorage.getItem('kpg:goto'); sessionStorage.removeItem('kpg:goto'); } catch (e) { /* nic */ }
       mountNotes(reportEl, {
+        goto: gotoId,
         async load() {
           try { const d = await getDoc(ref()); if (d.exists()) { const items = d.data().items || []; store.set('notes:' + nid, items); return items; } return store.get('notes:' + nid, []); }
           catch (e) { return store.get('notes:' + nid, []); }
@@ -335,6 +368,78 @@ import { mountNotes } from './notes.js';
       if (ev.key === 'ArrowLeft') go(-1);
     });
     draw();
+  }
+
+
+  // ---------- mini-quizy po sekcjach raportu (postęp zapisywany w Firebase) ----------
+  function mountMini(report, mini, sid, n) {
+    const total = Object.keys(mini).length;
+    store.set(`minit:${sid}:${n}`, total);
+    const me = emailOf(state.user), pid = `${sid}_${n}_progress`;
+    const passed = () => store.get(`mini:${sid}:${n}`, {});
+    const saveRemote = async () => { try { await setDoc(doc(db, 'notes', me, 'lessons', pid), { mini: passed(), updatedAt: serverTimestamp() }); } catch (e) { /* offline: zostaje kopia lokalna */ } };
+    const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+    const isNum = (el) => /^H[1-6]$/.test(el.tagName) && /^\s*\d+\.\s/.test(el.textContent);
+    const numOf = (el) => String(parseInt(el.textContent, 10));
+    const boxes = {};
+    let cur = null;
+    const place = (key, before) => {
+      if (!key || !mini[key] || boxes[key]) return;
+      const box = document.createElement('section');
+      box.className = 'mini-quiz'; box.dataset.sec = key;
+      if (before) report.insertBefore(box, before); else report.appendChild(box);
+      boxes[key] = box;
+    };
+    [...report.children].forEach((el) => { if (isNum(el)) { place(cur, el); cur = numOf(el); } });
+    place(cur, null);
+
+    const draw = (key) => {
+      const box = boxes[key], done = !!passed()[key];
+      const qs = mini[key].map((q) => ({ ...q, opts: shuffle(q.answerOptions) }));
+      box.innerHTML = `<h4>Sprawdź się: sekcja ${esc(key)} ${done ? '<span class="tag ok">zaliczone ✓</span>' : ''}</h4>` + qs.map((q, qi) => `
+        <div class="mq" data-qi="${qi}"><p>${esc(q.question)}</p>
+        ${q.opts.map((o, oi) => `<button class="opt" data-oi="${oi}">${esc(o.text)}</button>`).join('')}</div>`).join('')
+        + `<div class="mq-actions"><button class="primary small" data-check disabled>Sprawdź</button><span class="mq-result"></span></div>`;
+      const sel = new Array(qs.length).fill(null);
+      const chk = $('[data-check]', box), res = $('.mq-result', box);
+      box.querySelectorAll('.mq').forEach((mq) => mq.addEventListener('click', (ev) => {
+        const b = ev.target.closest('.opt');
+        if (!b || b.disabled) return;
+        mq.querySelectorAll('.opt').forEach((x) => x.classList.remove('picked'));
+        b.classList.add('picked'); sel[+mq.dataset.qi] = +b.dataset.oi;
+        chk.disabled = sel.some((v) => v === null);
+      }));
+      chk.addEventListener('click', () => {
+        let ok = 0;
+        qs.forEach((q, qi) => {
+          const mq = box.querySelectorAll('.mq')[qi];
+          mq.querySelectorAll('.opt').forEach((b, oi) => {
+            const o = q.opts[oi]; b.disabled = true;
+            if (o.isCorrect) b.classList.add('correct');
+            else if (oi === sel[qi]) b.classList.add('wrong');
+            if (o.isCorrect && o.rationale) b.insertAdjacentHTML('beforeend', `<span class="why">${esc(o.rationale)}</span>`);
+          });
+          if (q.opts[sel[qi]].isCorrect) ok++;
+        });
+        chk.hidden = true;
+        if (ok === qs.length) {
+          res.textContent = 'Zaliczone!';
+          const p = passed(); p[key] = true; store.set(`mini:${sid}:${n}`, p); saveRemote();
+          box.querySelector('h4').insertAdjacentHTML('beforeend', ' <span class="tag ok">zaliczone ✓</span>');
+        } else {
+          res.innerHTML = `Poprawnie ${ok} z ${qs.length}. <button class="ghost small" data-retry>Spróbuj ponownie</button>`;
+          $('[data-retry]', box).onclick = () => draw(key);
+        }
+      });
+    };
+    Object.keys(boxes).forEach(draw);
+    // zsynchronizuj z Firebase (suma lokalnych i zdalnych zaliczeń)
+    getDoc(doc(db, 'notes', me, 'lessons', pid)).then((d) => {
+      const merged = { ...(d.exists() ? d.data().mini || {} : {}), ...passed() };
+      store.set(`mini:${sid}:${n}`, merged);
+      Object.keys(boxes).forEach((k) => { if (merged[k] && !$('.tag', $('h4', boxes[k]))) draw(k); });
+      if (Object.keys(merged).length !== Object.keys(d.exists() ? d.data().mini || {} : {}).length) saveRemote();
+    }).catch(() => {});
   }
 
   // ---------- test ----------

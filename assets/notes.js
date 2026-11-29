@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 function textNodes(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement.closest('svg, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (n) => (n.parentElement.closest('svg, script, style, .mini-quiz') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   const out = []; let pos = 0, n;
   while ((n = w.nextNode())) { out.push({ node: n, start: pos }); pos += n.nodeValue.length; }
@@ -55,7 +55,7 @@ function locate(text, n) {
   return best;
 }
 
-export function mountNotes(root, { load, save }) {
+export function mountNotes(root, { load, save, goto }) {
   let notes = [];
   let pop = null;
 
@@ -145,5 +145,7 @@ export function mountNotes(root, { load, save }) {
   }
 
   renderList();
-  Promise.resolve(load()).then((n) => { notes = Array.isArray(n) ? n : []; paint(); renderList(); }).catch(() => {});
+  Promise.resolve(load()).then((n) => { notes = Array.isArray(n) ? n : []; paint(); renderList();
+    if (goto) { const m = root.querySelector(`mark[data-nid="${goto}"]`); if (m) setTimeout(() => { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1800); }, 400); }
+  }).catch(() => {});
 }
