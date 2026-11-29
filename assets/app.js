@@ -204,6 +204,7 @@ import { mountNotes } from './notes.js';
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
     }).join('');
     const mindRel = `${s.id}/mindmap.png`;
+    const credit = (s.credit && s.credit.length) ? `<section class="block credit"><h2 class="block-title"><span class="icon">✓</span>Warunki zaliczenia</h2><div class="credit-grid">${s.credit.map((c) => `<div class="credit-card"><h3>${esc(c.form)}<span class="tag">${esc(c.who)}</span></h3><p class="credit-how">${esc(c.how)}</p><p><strong>Termin:</strong> ${esc(c.when)}</p>${c.extra ? `<p class="credit-extra">${esc(c.extra)}</p>` : ''}</div>`).join('')}</div></section>` : '';
     view.innerHTML = `
       <section class="hero">
         <div class="eyebrow">Przedmiot</div>
@@ -211,6 +212,7 @@ import { mountNotes } from './notes.js';
         ${s.info ? `<p>${esc(s.info)}</p>` : ''}
         <div class="subject-progress"><div class="progress"><span style="width:${subjectPct(s)}%"></span></div><span class="muted">Postęp w przedmiocie: ${subjectPct(s)}%</span></div>
       </section>
+      ${credit}
       ${has(mindRel) ? `<section class="block"><h2 class="block-title"><span class="icon">◎</span>Mapa myśli przedmiotu</h2><div class="figure" id="mindmap"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
       <ol class="lesson-list">${items}</ol>`;
     if (has(mindRel)) mountImage($('#mindmap'), mindRel, 'Mapa myśli: ' + s.name);

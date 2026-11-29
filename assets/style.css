@@ -338,3 +338,10 @@ mark.note-mark.flash { outline: 2px solid #f5a300; }
 .mq-actions { display: flex; align-items: center; gap: 12px; }
 a.note-item { display: block; text-decoration: none; color: inherit; }
 a.note-item small { color: var(--ink-2, #666); }
+
+/* warunki zaliczenia */
+.credit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.credit-card { border: 1px solid var(--line, #ddd); border-left: 4px solid var(--navy-2, #3a5a8c); border-radius: 10px; padding: 12px 16px; background: var(--surface, transparent); }
+.credit-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.credit-card p { margin: 4px 0; max-width: none; white-space: pre-line; font-size: .95rem; }
+.credit-card .credit-extra { color: var(--ink-2, #666); font-size: .9rem; }
