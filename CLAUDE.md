@@ -17,6 +17,8 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
 - Treść źródłowa NIE jest w repo: `/home/claude/kpg-content/` (catalog.json + `<przedmiot>/lekcja-NN/…`) i surowe pliki
   `/home/claude/kpg-raw/Lxx_*` (kopia w `/mnt/project-files/kpg-portal-content/raw/`). Odtwarzać z kopii, gdy kontener jest nowy.
 
+- Warunki zaliczenia: pole `credit` (lista {form, who, how, when, extra}) przy każdym przedmiocie w `catalog.json`, pokazywane na stronie przedmiotu; źródło: arkusz Wojtka (`/mnt/project-files/kpg-portal-content/warunki-zaliczen.xlsx`). Niczego nie zmyślać – braki oznaczać „Do potwierdzenia”.
+
 ## Budowanie lekcji
 1. Surowe pliki: `Lxx_raport.md`, `Lxx_fiszki.json`, `Lxx_test.json`, `Lxx_infografika.png`, opcjonalnie `Lxx_audio.part1/2`
    (cięte po 8 MiB), `Lxx_prezentacja.pdf`, `Lxx_figures.json` (grafiki SVG), `Lxx_mini.json` (mini-quizy).
