@@ -86,7 +86,7 @@ button { font: inherit; cursor: pointer; }
 .crumbs a:hover { text-decoration: underline; }
 .crumbs .sep { margin: 0 6px; opacity: .6; }
 
-main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 80px; }
+main { max-width: min(1760px, 100%); margin: 0 auto; padding: 24px 16px 80px; }
 
 /* Przyciski */
 .primary, .ghost {
@@ -265,3 +265,31 @@ audio { width: 100%; margin-top: 4px; }
 .users th { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .users td.email { word-break: break-all; }
 .note { font-size: .88rem; color: var(--muted); }
+
+/* Szeroki układ, postęp, grafiki w raporcie */
+.report p, .report li { max-width: none; }
+.scope { max-width: none; }
+.hero p { max-width: 90ch; }
+.report pre { overflow-x: auto; max-width: 100%; white-space: pre; font-size: .82rem; background: var(--surface-2); padding: 12px 14px; border-radius: 10px; }
+.progress.thin { height: 4px; margin-top: 8px; }
+.chips { margin-top: 8px; }
+.chips .tag { margin: 0 6px 0 0; }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+.subject-progress { display: flex; align-items: center; gap: 14px; max-width: 520px; }
+.subject-progress .progress { flex: 1; margin: 0; }
+.read-end { height: 1px; }
+.fig { margin: 1.4em 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.fig svg { display: block; width: 100%; height: auto; max-width: 980px; margin: 0 auto; font-family: var(--sans); }
+.fig figcaption { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; font-family: var(--sans); }
+.fig .f-top { fill: var(--navy); }
+.fig .t-top { fill: var(--surface); font-size: 15px; font-weight: 600; }
+.fig .f-card { fill: var(--surface-2); stroke: var(--line); }
+.fig .f-accent { fill: var(--gold); }
+.fig .f-accent2 { fill: var(--navy-2); }
+.fig .f-dot { fill: var(--gold); }
+.fig .f-line { stroke: var(--navy-2); stroke-width: 2; }
+.fig .f-arrow { fill: var(--navy-2); }
+.fig .f-row { fill: var(--surface-2); }
+.fig .f-row2 { fill: transparent; }
+.fig .t { fill: var(--ink); font-size: 14.5px; }
+.fig .t-head { fill: var(--ink); font-size: 15px; font-weight: 600; }

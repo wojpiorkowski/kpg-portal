@@ -11,6 +11,7 @@ Surowe pliki (nazwy ustala konwencja pobierania, prefiks to Lxx):
     Lxx_audio.m4a            albo Lxx_audio.part1, Lxx_audio.part2, ... (sklejane po kolei)
     Lxx_prezentacja.pdf      pobrany PDF prezentacji
     Lxx_infografika.png      pobrana infografika
+    Lxx_figures.json         opcjonalnie: grafiki SVG do raportu (patrz tools/figs.py)
 
 Wynik: <folder_z_treścią>/<id>/lekcja-NN/{lesson.json, audio.m4a, slides.pdf, infographic.jpg}
 oraz ustawienie ready=true tej lekcji w catalog.json.
@@ -23,6 +24,9 @@ from pathlib import Path
 import bleach
 import markdown
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figs as figs_mod
+
 ALLOWED_TAGS = [
     "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "ul", "ol", "li", "strong", "em", "b", "i",
     "blockquote", "code", "pre", "table", "thead", "tbody", "tr", "th", "td", "sup", "sub", "a",
@@ -30,11 +34,46 @@ ALLOWED_TAGS = [
 ALLOWED_ATTRS = {"a": ["href", "title"]}
 
 
-def render_report(md_text: str) -> str:
+def insert_figures(md_text: str, figs: list) -> str:
+    """Zamienia bloki ```...``` (diagramy ASCII) i dokłada grafiki po wskazanych nagłówkach."""
+    by_block = {f["replace_block"]: i for i, f in enumerate(figs) if "replace_block" in f}
+    after = [(f["after_heading"], i) for i, f in enumerate(figs) if "after_heading" in f]
+    out, in_fence, n = [], False, 0
+    for line in md_text.split("\n"):
+        if line.strip().startswith("```"):
+            if not in_fence:
+                n += 1
+                in_fence = True
+                if n in by_block:
+                    out.append(f"\n@@FIG{by_block[n]}@@\n")
+                    in_fence = "skip"
+                    continue
+            else:
+                skip = in_fence == "skip"
+                in_fence = False
+                if skip:
+                    continue
+        if in_fence == "skip":
+            continue
+        out.append(line)
+        if line.startswith("#"):
+            for prefix, i in after:
+                if line.lstrip("# ").startswith(prefix):
+                    out.append(f"\n@@FIG{i}@@\n")
+    return "\n".join(out)
+
+
+def render_report(md_text: str, figs=None) -> str:
     # Pierwszy nagłówek H1 to tytuł lekcji, który strona pokazuje osobno.
+    figs = figs or []
     md_text = re.sub(r"\A\s*#\s+.*\n", "", md_text, count=1)
+    if figs:
+        md_text = insert_figures(md_text, figs)
     html = markdown.markdown(md_text, extensions=["tables", "fenced_code", "sane_lists"])
-    return bleach.clean(html, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, protocols=["http", "https"], strip=True)
+    html = bleach.clean(html, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, protocols=["http", "https"], strip=True)
+    for i, f in enumerate(figs):
+        html = html.replace(f"<p>@@FIG{i}@@</p>", figs_mod.render(f))
+    return html
 
 
 def main():
@@ -48,7 +87,9 @@ def main():
 
     report = raw / f"{p}_raport.md"
     if report.exists():
-        lesson["report_html"] = render_report(report.read_text(encoding="utf-8"))
+        figf = raw / f"{p}_figures.json"
+        figs = json.loads(figf.read_text(encoding="utf-8")) if figf.exists() else []
+        lesson["report_html"] = render_report(report.read_text(encoding="utf-8"), figs)
 
     quiz = raw / f"{p}_test.json"
     if quiz.exists():

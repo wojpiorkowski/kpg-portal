@@ -105,6 +105,19 @@ import { firebaseConfig } from './firebase-config.js';
     $('#crumbs').innerHTML = parts.map((p) => (p.href ? `<a href="${p.href}">${esc(p.label)}</a>` : `<span>${esc(p.label)}</span>`)).join('<span class="sep">/</span>');
   }
   function lessonProgress(sid, n) { return store.get(`done:${sid}:${n}`, null); }
+  // Postęp w lekcji: raport przeczytany + fiszki opanowane + test (każdy po 1/3)
+  function lessonStats(sid, n) {
+    const read = store.get(`read:${sid}:${n}`, false);
+    const fc = store.get(`fc:${sid}:${n}`, []).length;
+    const fct = store.get(`fct:${sid}:${n}`, 0);
+    const q = lessonProgress(sid, n);
+    const parts = [read ? 1 : 0, fct ? Math.min(1, fc / fct) : 0, q ? q.score / q.total : 0];
+    return { read, fc, fct, q, pct: Math.round((parts[0] + parts[1] + parts[2]) / 3 * 100) };
+  }
+  function subjectPct(sc) {
+    const total = sc.lessons.length || 10;
+    return Math.round(sc.lessons.filter((l) => l.ready).reduce((a, l) => a + lessonStats(sc.id, l.n).pct, 0) / total);
+  }
 
   // ---------- router ----------
   window.addEventListener('hashchange', () => state.catalog && route());
@@ -127,15 +140,16 @@ import { firebaseConfig } from './firebase-config.js';
     document.title = 'Portal KPG';
     const cards = state.catalog.subjects.map((s) => {
       const ready = s.lessons.filter((l) => l.ready).length;
-      const done = s.lessons.filter((l) => lessonProgress(s.id, l.n)).length;
+      const done = s.lessons.filter((l) => lessonStats(s.id, l.n).pct >= 100).length;
       const total = s.lessons.length || 10;
+      const pct = subjectPct(s);
       if (!ready) {
         return `<div class="card soon"><h3>${esc(s.name)}</h3><div class="meta">Lekcje w przygotowaniu</div></div>`;
       }
       return `<a class="card" href="#/${s.id}">
         <h3>${esc(s.name)}</h3>
-        <div class="meta">${ready} z ${total} lekcji gotowych · ukończone: ${done}</div>
-        <div class="progress"><span style="width:${Math.round((done / total) * 100)}%"></span></div>
+        <div class="meta">${ready} z ${total} lekcji gotowych · ukończone: ${done} · postęp ${pct}%</div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
       </a>`;
     }).join('');
     view.innerHTML = `
@@ -152,8 +166,11 @@ import { firebaseConfig } from './firebase-config.js';
     crumbs([{ label: s.name }]);
     document.title = s.name + ' · Portal KPG';
     const items = s.lessons.map((l) => {
-      const done = lessonProgress(s.id, l.n);
-      const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${l.ready ? '' : '<span class="tag">wkrótce</span>'}${done ? `<span class="tag">test: ${done.score}/${done.total}</span>` : ''}</h3><p>${esc(l.scope || '')}</p></div>`;
+      const st = lessonStats(s.id, l.n);
+      const done = st.pct >= 100;
+      const chips = l.ready ? `<span class="tag ${st.read ? 'ok' : ''}">raport ${st.read ? '✓' : '–'}</span><span class="tag ${st.fct && st.fc >= st.fct ? 'ok' : ''}">fiszki ${st.fct ? st.fc + '/' + st.fct : '–'}</span><span class="tag ${st.q ? 'ok' : ''}">test ${st.q ? st.q.score + '/' + st.q.total : '–'}</span>` : '';
+      const bar = l.ready ? `<div class="progress thin"><span style="width:${st.pct}%"></span></div>` : '';
+      const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${l.ready ? '' : '<span class="tag">wkrótce</span>'}</h3><p>${esc(l.scope || '')}</p>${l.ready ? `<div class="chips">${chips}</div>${bar}` : ''}</div>`;
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
     }).join('');
     const mindRel = `${s.id}/mindmap.png`;
@@ -162,6 +179,7 @@ import { firebaseConfig } from './firebase-config.js';
         <div class="eyebrow">Przedmiot</div>
         <h1>${esc(s.name)}</h1>
         ${s.info ? `<p>${esc(s.info)}</p>` : ''}
+        <div class="subject-progress"><div class="progress"><span style="width:${subjectPct(s)}%"></span></div><span class="muted">Postęp w przedmiocie: ${subjectPct(s)}%</span></div>
       </section>
       ${has(mindRel) ? `<section class="block"><h2 class="block-title"><span class="icon">◎</span>Mapa myśli przedmiotu</h2><div class="figure" id="mindmap"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
       <ol class="lesson-list">${items}</ol>`;
@@ -194,6 +212,7 @@ import { firebaseConfig } from './firebase-config.js';
     try { data = await loadJSON(dir + '/lesson.json'); } catch (e) {
       view.innerHTML = '<p class="error">Nie udało się wczytać lekcji.</p>'; return;
     }
+    store.set(`seen:${s.id}:${l.n}`, Date.now());
     const f = (name) => (name && has(`${dir}/${name}`) ? `${dir}/${name}` : null);
     const audio = f(data.audio), slides = f(data.slides), info = f(data.infographic);
     const sections = [
@@ -217,7 +236,7 @@ import { firebaseConfig } from './firebase-config.js';
       <div class="lesson-layout">
         <div>
           ${audio ? `<section class="block" id="audio"><h2 class="block-title"><span class="icon">♪</span>Podsumowanie audio</h2><div id="audio-slot" class="loading">Odszyfrowuję nagranie…</div></section>` : ''}
-          ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article></section>` : ''}
+          ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article><div id="read-end" class="read-end"></div></section>` : ''}
           ${info ? `<section class="block" id="infografika"><h2 class="block-title"><span class="icon">▦</span>Infografika</h2><div class="figure" id="info-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${slides ? `<section class="block" id="prezentacja"><h2 class="block-title"><span class="icon">▭</span>Prezentacja</h2><div id="slides-slot" class="loading">Odszyfrowuję…</div></section>` : ''}
           ${data.flashcards?.length ? `<section class="block" id="fiszki"><h2 class="block-title"><span class="icon">⇄</span>Fiszki</h2><div id="fc-slot"></div></section>` : ''}
@@ -233,6 +252,11 @@ import { firebaseConfig } from './firebase-config.js';
       a.onclick = () => document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: 'smooth' });
     });
 
+    const endEl = $('#read-end');
+    if (endEl && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { store.set(`read:${s.id}:${l.n}`, true); io.disconnect(); } });
+      io.observe(endEl);
+    }
     if (data.flashcards?.length) mountFlashcards($('#fc-slot'), data.flashcards, `${s.id}:${l.n}`);
     if (data.quiz?.length) mountQuiz($('#quiz-slot'), data.quiz, s.id, l.n);
     if (info) mountImage($('#info-slot'), info, 'Infografika: ' + l.title);
@@ -249,6 +273,7 @@ import { firebaseConfig } from './firebase-config.js';
     let order = cards.map((_, i) => i);
     let pos = 0;
     const known = new Set(store.get('fc:' + key, []));
+    store.set('fct:' + key, cards.length);
     el.innerHTML = `
       <div class="fc-wrap">
         <div class="fc-controls"><button class="ghost small" data-act="shuffle">Przetasuj</button><button class="ghost small" data-act="unknown">Tylko nieopanowane</button><button class="ghost small" data-act="all">Wszystkie</button></div>
