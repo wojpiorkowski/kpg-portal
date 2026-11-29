@@ -1,7 +1,7 @@
 // Portal KPG: logowanie Google (Firebase), odczyt zaszyfrowanych materiałów i widoki.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { mountNotes } from './notes.js';
 import { mountCalendar, mountUpcoming } from './calendar.js';
@@ -52,7 +52,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     $('#unlock').hidden = false;
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
-    ['#logout', '#who', '#admin-link', '#cal-link'].forEach((s) => { $(s).hidden = true; });
+    ['#logout', '#who', '#admin-link', '#cal-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
     $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
@@ -97,8 +97,50 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     $('#logout').hidden = false;
     $('#admin-link').hidden = state.role !== 'admin';
     $('#cal-link').hidden = false;
+    $('#fb-fab').hidden = false;
     route();
+    if (state.role === 'admin') countNewFeedback();
   });
+
+  // ---------- zgłaszanie uwag (dymek w rogu) ----------
+  const FB_CATS = { termin: 'Termin', tresc: 'Treść', zaliczenie: 'Zaliczenie', inne: 'Inne' };
+  $('#fb-fab').addEventListener('click', () => {
+    if ($('#fb-modal')) return;
+    const page = location.hash || '#/', pageTitle = document.title;
+    const m = document.createElement('div');
+    m.id = 'fb-modal'; m.className = 'fb-modal';
+    m.innerHTML = `<form class="fb-card">
+      <h3>Zgłoś uwagę</h3>
+      <p class="muted">Strona: ${esc(pageTitle)}</p>
+      <label>Kategoria<select name="category">${Object.entries(FB_CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>Uwaga<textarea name="text" rows="5" maxlength="2000" required placeholder="Co jest nie tak lub co warto poprawić?"></textarea></label>
+      <p class="error" id="fb-err"></p>
+      <div class="fb-actions"><button type="button" class="ghost small" data-cancel>Anuluj</button><button type="submit" class="primary small">Wyślij</button></div>
+    </form>`;
+    document.body.appendChild(m);
+    const close = () => m.remove();
+    m.addEventListener('click', (e) => { if (e.target === m) close(); });
+    $('[data-cancel]', m).onclick = close;
+    $('textarea', m).focus();
+    $('form', m).onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, btn = $('button[type=submit]', f);
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, 'feedback'), { email: emailOf(state.user), name: state.user.displayName || '', category: f.category.value, text: f.text.value.trim(), page, pageTitle, status: 'new', createdAt: serverTimestamp() });
+        f.innerHTML = '<h3>Dziękuję!</h3><p>Uwaga została zapisana.</p><div class="fb-actions"><button type="button" class="primary small" data-cancel>Zamknij</button></div>';
+        $('[data-cancel]', f).onclick = close;
+        setTimeout(close, 2500);
+      } catch (err) { console.error(err); $('#fb-err').textContent = 'Nie udało się wysłać uwagi. Spróbuj ponownie.'; btn.disabled = false; }
+    };
+  });
+  async function countNewFeedback() {
+    try {
+      const snap = await getDocs(collection(db, 'feedback'));
+      const n = snap.docs.filter((d) => d.data().status === 'new').length;
+      $('#admin-link').textContent = n ? `Konta i uwagi (${n})` : 'Konta i uwagi';
+    } catch (e) { /* brak reguł lub offline */ }
+  }
 
   // ---------- pomocnicze ----------
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -554,7 +596,48 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
         <p class="error" id="admin-error"></p>
         <table class="users"><thead><tr><th>Konto</th><th>Rola</th><th></th></tr></thead><tbody id="users"><tr><td colspan="3" class="loading">Wczytuję…</td></tr></tbody></table>
         <p class="note">Nie możesz usunąć ani zdegradować własnego konta, żeby portal nie został bez administratora.</p>
-      </section>`;
+      </section>
+      <section class="block"><h2 class="block-title"><span class="icon">💬</span>Zgłoszone uwagi</h2>
+        <div class="fb-filter"><button class="seg on" data-f="new">Nowe</button><button class="seg" data-f="all">Wszystkie</button></div>
+        <div id="fb-list" class="loading">Wczytuję…</div></section>`;
+    let fbFilter = 'new';
+    const loadFb = async () => {
+      const box = $('#fb-list');
+      try {
+        const snap = await getDocs(collection(db, 'feedback'));
+        let rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        const nNew = rows.filter((r) => r.status === 'new').length;
+        $('#admin-link').textContent = nNew ? `Konta i uwagi (${nNew})` : 'Konta i uwagi';
+        if (fbFilter === 'new') rows = rows.filter((r) => r.status === 'new');
+        box.className = '';
+        box.innerHTML = rows.map((r) => `<article class="fb-item ${r.status === 'done' ? 'done' : ''}" data-id="${esc(r.id)}">
+          <header><span class="tag">${esc(FB_CATS[r.category] || r.category)}</span> <strong>${esc(r.name || r.email)}</strong> <small class="muted">${esc(r.email)} · ${r.createdAt ? new Date(r.createdAt.seconds * 1000).toLocaleString('pl-PL') : ''}</small></header>
+          <p>${esc(r.text)}</p>
+          <footer><a href="${esc(r.page || '#/')}">${esc(r.pageTitle || r.page || 'strona')}</a>
+            <button class="ghost small" data-toggle>${r.status === 'done' ? 'Otwórz ponownie' : 'Oznacz jako załatwione'}</button>
+            <button class="ghost small" data-delfb>Usuń</button></footer></article>`).join('') || '<p class="muted">Brak uwag.</p>';
+      } catch (e) { box.textContent = 'Nie udało się wczytać uwag.'; console.error(e); }
+    };
+    $('#fb-list').addEventListener('click', async (ev) => {
+      const art = ev.target.closest('.fb-item'); if (!art) return;
+      const id = art.dataset.id;
+      try {
+        if (ev.target.closest('[data-toggle]')) {
+          const done = !art.classList.contains('done');
+          await updateDoc(doc(db, 'feedback', id), { status: done ? 'done' : 'new', resolvedAt: done ? serverTimestamp() : null });
+        } else if (ev.target.closest('[data-delfb]')) {
+          if (!confirm('Usunąć tę uwagę?')) return;
+          await deleteDoc(doc(db, 'feedback', id));
+        } else return;
+        loadFb();
+      } catch (e) { console.error(e); }
+    });
+    document.querySelectorAll('.fb-filter [data-f]').forEach((b) => b.addEventListener('click', () => {
+      fbFilter = b.dataset.f;
+      document.querySelectorAll('.fb-filter .seg').forEach((x) => x.classList.toggle('on', x === b));
+      loadFb();
+    }));
+    loadFb();
     const me = emailOf(state.user);
     const load = async () => {
       const snap = await getDocs(collection(db, 'users'));

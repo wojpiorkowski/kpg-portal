@@ -25,6 +25,18 @@ service cloud.firestore {
       allow read, write: if member() && userEmail == email();
     }
 
+    // Zgłoszenia uwag (termin, treść, zaliczenie, inne): tworzy każde konto z listy, czyta i zmienia status tylko administrator.
+    match /feedback/{id} {
+      allow create: if member()
+        && request.resource.data.keys().hasOnly(['email', 'name', 'category', 'text', 'page', 'pageTitle', 'status', 'createdAt'])
+        && request.resource.data.email == email()
+        && request.resource.data.status == 'new'
+        && request.resource.data.category in ['termin', 'tresc', 'zaliczenie', 'inne']
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+      allow read, delete: if admin();
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']);
+    }
+
     // Klucz do odszyfrowania materiałów: tylko dla kont z listy. Zapis wyłącznie z konsoli.
     match /secrets/{docId} {
       allow get: if member();
