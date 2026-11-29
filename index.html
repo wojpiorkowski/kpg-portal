@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Portal KPG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23233a5e'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='17' text-anchor='middle' fill='%23f3c969'%3E§%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/"><span class="brand-mark">§</span><span>Portal KPG</span></a>
+    <nav class="crumbs" id="crumbs"></nav>
+    <a class="ghost small" id="admin-link" href="#/admin" hidden>Konta</a>
+    <span class="who" id="who" hidden></span>
+    <button class="ghost small" id="logout" hidden>Wyloguj</button>
+  </header>
+
+  <main id="app">
+    <section class="unlock" id="unlock" hidden>
+      <div class="unlock-card">
+        <div class="seal">§</div>
+        <h1>Portal KPG</h1>
+        <p class="muted" id="unlock-msg">Zaloguj się kontem Google, aby otworzyć materiały.</p>
+        <button class="primary google" id="login-btn"><span class="g">G</span> Zaloguj przez Google</button>
+        <button class="ghost small" id="switch-btn" hidden>Zaloguj innym kontem</button>
+        <p class="error" id="unlock-error" role="alert"></p>
+      </div>
+    </section>
+    <div id="view"></div>
+  </main>
+
+  <script src="assets/crypto.js"></script>
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

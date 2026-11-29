@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function member() { return signedIn() && exists(/databases/$(database)/documents/users/$(email())); }
+    function admin() { return member() && get(/databases/$(database)/documents/users/$(email())).data.role == 'admin'; }
+    function validUser() {
+      return request.resource.data.role in ['admin', 'user']
+        && request.resource.data.keys().hasOnly(['role', 'addedBy', 'addedAt']);
+    }
+
+    // Lista kont z dostępem. Identyfikator dokumentu = adres e-mail (małe litery).
+    match /users/{userEmail} {
+      allow get: if signedIn() && (userEmail == email() || admin());
+      allow list: if admin();
+      // Administrator dodaje i zmienia konta, ale nie może odebrać sobie roli admina.
+      allow create: if admin() && validUser();
+      allow update: if admin() && validUser() && (userEmail != email() || request.resource.data.role == 'admin');
+      allow delete: if admin() && userEmail != email();
+    }
+
+    // Klucz do odszyfrowania materiałów: tylko dla kont z listy. Zapis wyłącznie z konsoli.
+    match /secrets/{docId} {
+      allow get: if member();
+      allow list, write: if false;
+    }
+  }
+}
