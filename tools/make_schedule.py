@@ -59,7 +59,7 @@ def main(folder):
     # uwaga o przeniesionych zajęciach PDG (gr. 2, 05.12) – z arkusza warunków zaliczeń
     for ev in events:
         if ev[0] == "2026-12-05" and ev[3] == "prawo-dzialalnosci-gospodarczej" and ev[6] == 2:
-            ev.append("Wg arkusza warunków zaliczeń zajęcia z 05.12 przeniesiono na 09.01 (gr. 2) – do potwierdzenia")
+            ev.append("Możliwe przeniesienie na 09.01 – do potwierdzenia")
     deadlines = json.loads((folder / "schedule_deadlines.json").read_text(encoding="utf-8"))
     cp = folder / "catalog.json"
     cat = json.loads(cp.read_text(encoding="utf-8"))
