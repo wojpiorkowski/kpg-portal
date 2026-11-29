@@ -216,9 +216,9 @@ import { firebaseConfig } from './firebase-config.js';
     const f = (name) => (name && has(`${dir}/${name}`) ? `${dir}/${name}` : null);
     const audio = f(data.audio), slides = f(data.slides), info = f(data.infographic);
     const sections = [
+      info && ['infografika', 'Infografika'],
       audio && ['audio', 'Podsumowanie audio'],
       data.report_html && ['raport', 'Raport'],
-      info && ['infografika', 'Infografika'],
       slides && ['prezentacja', 'Prezentacja'],
       data.flashcards?.length && ['fiszki', 'Fiszki'],
       data.quiz?.length && ['test', 'Test sprawdzający'],
@@ -235,9 +235,9 @@ import { firebaseConfig } from './firebase-config.js';
       </header>
       <div class="lesson-layout">
         <div>
+          ${info ? `<section class="block" id="infografika"><h2 class="block-title"><span class="icon">▦</span>Infografika</h2><div class="figure" id="info-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${audio ? `<section class="block" id="audio"><h2 class="block-title"><span class="icon">♪</span>Podsumowanie audio</h2><div id="audio-slot" class="loading">Odszyfrowuję nagranie…</div></section>` : ''}
           ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article><div id="read-end" class="read-end"></div></section>` : ''}
-          ${info ? `<section class="block" id="infografika"><h2 class="block-title"><span class="icon">▦</span>Infografika</h2><div class="figure" id="info-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${slides ? `<section class="block" id="prezentacja"><h2 class="block-title"><span class="icon">▭</span>Prezentacja</h2><div id="slides-slot" class="loading">Odszyfrowuję…</div></section>` : ''}
           ${data.flashcards?.length ? `<section class="block" id="fiszki"><h2 class="block-title"><span class="icon">⇄</span>Fiszki</h2><div id="fc-slot"></div></section>` : ''}
           ${data.quiz?.length ? `<section class="block" id="test"><h2 class="block-title"><span class="icon">✓</span>Test sprawdzający</h2><div id="quiz-slot"></div></section>` : ''}
