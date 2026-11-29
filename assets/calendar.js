@@ -16,12 +16,12 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
   const ids = [...new Set([...subjects.map((s) => s.id), ...Object.keys(schedule.extra || {})])];
   const hue = (id) => Math.round((ids.indexOf(id) * 47 + 215) % 360);
   const todayIso = iso(new Date());
-  const state = { group: prefs.group || null, el: prefs.el || null, month: null };
+  const state = { group: prefs.group || null, month: null };
 
   const mine = () => {
-    const ev = schedule.events.filter((e) => (!e[6] || e[6] === state.group) && (!e[7] || e[7] === state.el))
+    const ev = schedule.events.filter((e) => (!e[6] || e[6] === state.group))
       .map((e) => ({ d: e[0], s: e[1], e: e[2], sub: e[3], type: e[4], room: e[5], note: e[8] || '' }));
-    const dl = schedule.deadlines.filter((x) => (!x.grp || x.grp === state.group) && (!x.el || x.el === state.el));
+    const dl = schedule.deadlines.filter((x) => (!x.grp || x.grp === state.group));
     return { ev, dl };
   };
   const months = () => [...new Set([...schedule.events.map((e) => e[0].slice(0, 7)), ...schedule.deadlines.map((x) => x.d.slice(0, 7))])].sort();
@@ -74,13 +74,12 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
     const seg = (name, val, label) => `<button class="seg${state[name] === val ? ' on' : ''}" data-${name}="${val}">${label}</button>`;
     root.innerHTML = `
       <section class="hero"><div class="eyebrow">Plan zajęć · KPG I semestr</div><h1>Kalendarz</h1>
-        <p>Plan zjazdów z terminami zaliczeń. Wybierz swoją grupę ćwiczeniową i przedmiot do wyboru, a kalendarz dopasuje się do Ciebie. Wybór zapisuje się na Twoim koncie.</p></section>
+        <p>Plan zjazdów z terminami zaliczeń. Wybierz swoją grupę ćwiczeniową, a kalendarz dopasuje się do Ciebie. Wybór zapisuje się na Twoim koncie.</p></section>
       <div class="cal-controls">
         <div><span class="cal-lab">Moja grupa</span><span class="segs">${seg('group', 1, 'Grupa 1')}${seg('group', 2, 'Grupa 2')}</span></div>
-        <div><span class="cal-lab">Przedmiot do wyboru</span><span class="segs">${seg('el', 'pkg', 'Prawo karno-gospodarcze')}${seg('el', 'ok', 'Ochrona konkurencji')}</span></div>
-        <button class="primary small" id="cal-ics"${state.group && state.el ? '' : ' disabled'}>Pobierz .ics</button>
+        <button class="primary small" id="cal-ics"${state.group ? '' : ' disabled'}>Pobierz .ics</button>
       </div>
-      ${state.group && state.el ? '' : '<p class="cal-hint">Wybierz grupę i przedmiot do wyboru – do tego czasu widać tylko zajęcia wspólne.</p>'}
+      ${state.group ? '' : '<p class="cal-hint">Wybierz grupę – do tego czasu widać tylko zajęcia wspólne (wykłady).</p>'}
       <div class="cal-nav"><button class="ghost small" id="cal-prev"${idx <= 0 ? ' disabled' : ''}>‹</button><h2>${MONTHS[m - 1]} ${y}</h2><button class="ghost small" id="cal-next"${idx >= monthList.length - 1 ? ' disabled' : ''}>›</button></div>
       <div class="cal-grid"><div class="cal-dow">${DOW.map((d) => `<span>${d}</span>`).join('')}</div><div class="cal-days">${cells}</div></div>
       <div class="cal-legend">${ids.filter((id) => ev.some((e) => e.sub === id)).map((id) => `<span class="cal-chip" ${chipStyle(id)}>${esc(nameOf(id))}</span>`).join('')}<span class="cal-chip dl">★ zaliczenie</span></div>
@@ -88,10 +87,9 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
       <section class="block"><h2 class="block-title"><span class="icon">★</span>Terminy zaliczeń</h2><ul class="dl-list">${dlHtml}</ul>
         <p class="muted">Pozostałe zaliczenia odbywają się w sesji egzaminacyjnej lub zostaną ustalone przez prowadzących.</p></section>`;
 
-    root.querySelectorAll('[data-group],[data-el]').forEach((b) => b.addEventListener('click', () => {
-      const k = b.dataset.group ? 'group' : 'el';
-      state[k] = k === 'group' ? Number(b.dataset.group) : b.dataset.el;
-      savePrefs({ group: state.group, el: state.el });
+    root.querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => {
+      state.group = Number(b.dataset.group);
+      savePrefs({ group: state.group });
       draw();
     }));
     root.querySelector('#cal-prev').onclick = () => { state.month = monthList[idx - 1]; draw(); };
@@ -137,14 +135,14 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
   const ids = [...new Set([...subjects.map((s) => s.id), ...Object.keys(schedule.extra || {})])];
   const hue = (id) => Math.round((ids.indexOf(id) * 47 + 215) % 360);
   const today = iso(new Date());
-  const state = { group: prefs.group || null, el: prefs.el || null };
+  const state = { group: prefs.group || null };
   const link = (id) => (subj[id] ? `<a href="#/${id}">${esc(nameOf(id))}</a>` : esc(nameOf(id)));
 
   function draw() {
-    const ev = schedule.events.filter((e) => e[0] >= today && (!e[6] || e[6] === state.group) && (!e[7] || e[7] === state.el));
-    const days = [...new Set(ev.map((e) => e[0]))].sort().slice(0, 3);
-    const dl = schedule.deadlines.filter((x) => x.d >= today && (!x.grp || x.grp === state.group) && (!x.el || x.el === state.el))
-      .sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || ''))).slice(0, 5);
+    const ev = schedule.events.filter((e) => e[0] >= today && (!e[6] || e[6] === state.group));
+    const days = [...new Set(ev.map((e) => e[0]))].sort();
+    const dl = schedule.deadlines.filter((x) => x.d >= today && (!x.grp || x.grp === state.group))
+      .sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
     const seg = (name, val, label) => `<button class="seg${state[name] === val ? ' on' : ''}" data-${name}="${val}">${label}</button>`;
     const dayHtml = days.map((k) => {
       const rows = ev.filter((e) => e[0] === k).sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<li class="ag-row" style="--h:${hue(e[3])}"><span class="ag-time">${e[1]}–${e[2]}</span><span class="ag-main">${link(e[3])} <span class="tag">${e[4] === 'c' ? 'ćwiczenia' : 'wykład'}</span></span><span class="ag-room">${esc(e[5] || '')}</span></li>`).join('');
@@ -154,14 +152,12 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
     root.innerHTML = `
       <div class="cal-controls cal-controls-home">
         <div><span class="cal-lab">Moja grupa</span><span class="segs segs-big">${seg('group', 1, 'Grupa 1')}${seg('group', 2, 'Grupa 2')}</span></div>
-        <div><span class="cal-lab">Przedmiot do wyboru</span><span class="segs">${seg('el', 'pkg', 'Prawo karno-gosp.')}${seg('el', 'ok', 'Ochrona konkurencji')}</span></div>
         <a class="ghost small" href="#/kalendarz">Pełny kalendarz →</a>
       </div>
-      ${state.group && state.el ? `<div class="home-cal"><div><h3 class="sub-title">Najbliższe zjazdy</h3>${dayHtml}</div><div><h3 class="sub-title">Nadchodzące zaliczenia</h3><ul class="dl-list">${dlHtml}</ul></div></div>` : '<p class="cal-hint">Wybierz grupę i przedmiot do wyboru, aby zobaczyć swój plan.</p>'}`;
-    root.querySelectorAll('[data-group],[data-el]').forEach((b) => b.addEventListener('click', () => {
-      const k = b.dataset.group ? 'group' : 'el';
-      state[k] = k === 'group' ? Number(b.dataset.group) : b.dataset.el;
-      savePrefs({ group: state.group, el: state.el });
+      ${state.group ? `<div class="home-cal"><div><h3 class="sub-title">Pozostałe zjazdy do końca semestru</h3>${dayHtml}</div><div><h3 class="sub-title">Zaliczenia</h3><ul class="dl-list">${dlHtml}</ul></div></div>` : '<p class="cal-hint">Wybierz grupę, aby zobaczyć swój plan.</p>'}`;
+    root.querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => {
+      state.group = Number(b.dataset.group);
+      savePrefs({ group: state.group });
       draw();
     }));
   }

@@ -17,11 +17,10 @@ SUBJ = {  # skróty/nazwy z arkusza -> id przedmiotu w catalog.json
     "Współczesne nurty w zarządzaniu i ekonomii": "wspolczesne-nurty",
     "Wykładnia i stosowanie prawa": "wykladnia",
     "Prawo karno-gospodarcze": "prawo-karno-gospodarcze",
-    "Ochrona konkurencji": "ochrona-konkurencji",
 }
-EXTRA = {"ochrona-konkurencji": "Ochrona konkurencji"}
+EXTRA = {}
 SHORT = {"prawo-dzialalnosci-gospodarczej": "PDG", "organizacja-zadan-publicznych": "OZP", "procedury-sadowe-i-administracyjne": "PSA",
-         "umowy": "UOG", "wspolczesne-nurty": "Nurty zarz.", "wykladnia": "Wykładnia", "prawo-karno-gospodarcze": "Karno-gosp.", "ochrona-konkurencji": "Ochr. konk."}
+         "umowy": "UOG", "wspolczesne-nurty": "Nurty zarz.", "wykladnia": "Wykładnia", "prawo-karno-gospodarcze": "Karno-gosp."}
 
 
 def main(folder):
@@ -53,7 +52,8 @@ def main(folder):
             if "WYKŁAD" in val:  # przedmiot do wyboru: kolumna 1 = prawo karno-gosp., 2 = ochrona konkurencji
                 name = val.split("–")[0].strip()
                 name = name.split(" - ")[0].strip()
-                events.append([date, s, e, SUBJ[name], "w", room, 0, "pkg" if g == 1 else "ok"])
+                if g == 1:  # Ochrona konkurencji (kolumna 2) nie jest realizowana – zostaje tylko prawo karno-gospodarcze
+                    events.append([date, s, e, SUBJ[name], "w", room, 0, ""])
             else:  # ćwiczenia w grupach
                 events.append([date, s, e, SUBJ[val.strip()], "c", room, g, ""])
     # uwaga o przeniesionych zajęciach PDG (gr. 2, 05.12) – z arkusza warunków zaliczeń
@@ -67,7 +67,7 @@ def main(folder):
         s["short"] = SHORT.get(s["id"], s["name"])
     EXTRA_SHORT = {k: v for k, v in SHORT.items() if k in EXTRA}
     cat["schedule"] = {"events": events, "deadlines": deadlines, "extra": EXTRA, "extra_short": EXTRA_SHORT,
-                       "note": "Plan: KPG I. Ćwiczenia w grupach 1 i 2; wykłady wspólne. Przedmiot do wyboru: Prawo karno-gospodarcze lub Ochrona konkurencji."}
+                       "note": "Plan: KPG I. Ćwiczenia w grupach 1 i 2; wykłady wspólne."}
     cp.write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
     print(len(events), "zajęć,", len(deadlines), "terminów zaliczeń")
 
