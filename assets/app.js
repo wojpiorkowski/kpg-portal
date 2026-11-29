@@ -4,7 +4,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { mountNotes } from './notes.js';
-import { mountCalendar } from './calendar.js';
+import { mountCalendar, mountUpcoming } from './calendar.js';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -147,15 +147,27 @@ import { mountCalendar } from './calendar.js';
     document.title = 'Kalendarz · Portal KPG';
     const sched = state.catalog.schedule;
     if (!sched) { view.innerHTML = '<section class="hero"><h1>Kalendarz</h1><p>Plan zajęć nie jest jeszcze dostępny.</p></section>'; return; }
-    const me = emailOf(state.user), ref = doc(db, 'notes', me, 'lessons', '_prefs');
-    let prefs = store.get('calprefs', {});
     view.innerHTML = '<div class="loading">Wczytuję kalendarz…</div>';
-    try { const d = await getDoc(ref); if (d.exists()) { prefs = { ...prefs, ...(d.data().calendar || {}) }; store.set('calprefs', prefs); } } catch (e) { /* offline: lokalne ustawienia */ }
+    const { prefs, savePrefs } = await calPrefs();
+    view.innerHTML = '';
     const subjects = state.catalog.subjects.map((s) => ({ id: s.id, name: s.name, short: s.short }));
     mountCalendar(view, {
-      schedule: sched, subjects, prefs,
-      savePrefs: async (p) => { store.set('calprefs', p); try { await setDoc(ref, { calendar: p, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } },
+      schedule: sched, subjects, prefs, savePrefs,
     });
+  }
+  async function calPrefs() {
+    const ref = doc(db, 'notes', emailOf(state.user), 'lessons', '_prefs');
+    let prefs = store.get('calprefs', {});
+    try { const d = await getDoc(ref); if (d.exists()) { prefs = { ...prefs, ...(d.data().calendar || {}) }; store.set('calprefs', prefs); } } catch (e) { /* offline: lokalne ustawienia */ }
+    return { prefs, savePrefs: async (p) => { store.set('calprefs', p); try { await setDoc(ref, { calendar: p, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } } };
+  }
+  async function mountHomeCalendar() {
+    const box = $('#home-cal');
+    const sched = state.catalog.schedule;
+    if (!box || !sched) { if (box) box.closest('section').remove(); return; }
+    const { prefs, savePrefs } = await calPrefs();
+    if (!$('#home-cal')) return;
+    mountUpcoming(box, { schedule: sched, subjects: state.catalog.subjects.map((s) => ({ id: s.id, name: s.name, short: s.short })), prefs, savePrefs });
   }
 
   // ---------- strona główna ----------
@@ -183,8 +195,10 @@ import { mountCalendar } from './calendar.js';
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, prezentacja, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
       <div class="grid">${cards}</div>
-      <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>`;
+      <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
+      <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     loadAllNotes();
+    mountHomeCalendar();
   }
 
   async function loadAllNotes() {
