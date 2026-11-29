@@ -4,6 +4,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { mountNotes } from './notes.js';
+import { mountCalendar } from './calendar.js';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -51,7 +52,7 @@ import { mountNotes } from './notes.js';
     $('#unlock').hidden = false;
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
-    ['#logout', '#who', '#admin-link'].forEach((s) => { $(s).hidden = true; });
+    ['#logout', '#who', '#admin-link', '#cal-link'].forEach((s) => { $(s).hidden = true; });
     $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
@@ -95,6 +96,7 @@ import { mountNotes } from './notes.js';
     $('#who').textContent = email; $('#who').hidden = false;
     $('#logout').hidden = false;
     $('#admin-link').hidden = state.role !== 'admin';
+    $('#cal-link').hidden = false;
     route();
   });
 
@@ -129,6 +131,7 @@ import { mountNotes } from './notes.js';
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     window.scrollTo(0, 0);
     if (parts.length === 0) return renderHome();
+    if (parts[0] === 'kalendarz') return renderCalendar();
     if (parts[0] === 'admin') return state.role === 'admin' ? renderAdmin() : renderHome();
     const subject = state.catalog.subjects.find((s) => s.id === parts[0]);
     if (!subject) return renderHome();
@@ -136,6 +139,23 @@ import { mountNotes } from './notes.js';
     const lesson = subject.lessons.find((l) => String(l.n) === parts[1]);
     if (!lesson || !lesson.ready) return renderSubject(subject);
     return renderLesson(subject, lesson);
+  }
+
+  // ---------- kalendarz zajęć ----------
+  async function renderCalendar() {
+    crumbs([{ label: 'Kalendarz' }]);
+    document.title = 'Kalendarz · Portal KPG';
+    const sched = state.catalog.schedule;
+    if (!sched) { view.innerHTML = '<section class="hero"><h1>Kalendarz</h1><p>Plan zajęć nie jest jeszcze dostępny.</p></section>'; return; }
+    const me = emailOf(state.user), ref = doc(db, 'notes', me, 'lessons', '_prefs');
+    let prefs = store.get('calprefs', {});
+    view.innerHTML = '<div class="loading">Wczytuję kalendarz…</div>';
+    try { const d = await getDoc(ref); if (d.exists()) { prefs = { ...prefs, ...(d.data().calendar || {}) }; store.set('calprefs', prefs); } } catch (e) { /* offline: lokalne ustawienia */ }
+    const subjects = state.catalog.subjects.map((s) => ({ id: s.id, name: s.name, short: s.short }));
+    mountCalendar(view, {
+      schedule: sched, subjects, prefs,
+      savePrefs: async (p) => { store.set('calprefs', p); try { await setDoc(ref, { calendar: p, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } },
+    });
   }
 
   // ---------- strona główna ----------
@@ -175,7 +195,7 @@ import { mountNotes } from './notes.js';
       const snap = await getDocs(collection(db, 'notes', me, 'lessons'));
       const rows = [];
       snap.forEach((d) => {
-        if (d.id.endsWith('_progress')) return;
+        if (d.id.endsWith('_progress') || d.id.startsWith('_')) return;
         const [sid, n] = d.id.split('_');
         const subj = state.catalog.subjects.find((x) => x.id === sid);
         const lesson = subj?.lessons.find((l) => String(l.n) === n);

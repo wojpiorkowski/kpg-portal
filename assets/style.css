@@ -345,3 +345,47 @@ a.note-item small { color: var(--ink-2, #666); }
 .credit-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .credit-card p { margin: 4px 0; max-width: none; white-space: pre-line; font-size: .95rem; }
 .credit-card .credit-extra { color: var(--ink-2, #666); font-size: .9rem; }
+
+/* kalendarz */
+.cal-controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; margin: 0 0 14px; }
+.cal-lab { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; font-family: var(--sans); }
+.segs { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg { border: 0; background: var(--surface); color: var(--ink); padding: 7px 14px; font: inherit; font-family: var(--sans); font-size: .9rem; cursor: pointer; }
+.seg + .seg { border-left: 1px solid var(--line); }
+.seg.on { background: var(--navy); color: #fff; }
+.cal-hint { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: .92rem; }
+.cal-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 18px 0 8px; }
+.cal-nav h2 { margin: 0; min-width: 12ch; text-align: center; text-transform: capitalize; }
+.cal-grid { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.cal-dow, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-dow span { text-align: center; padding: 6px 0; font-size: .8rem; color: var(--muted); background: var(--surface-2); font-family: var(--sans); }
+.cal-cell { min-height: 92px; padding: 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
+.cal-cell:nth-child(7n+1) { border-left: 0; }
+.cal-cell.off { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.cal-cell.today { box-shadow: inset 0 0 0 2px var(--navy-2); }
+.cal-dn { font-size: .8rem; color: var(--muted); font-family: var(--sans); }
+.cal-cell.has .cal-dn { color: var(--ink); font-weight: 600; }
+.cal-chip { --h: 215; display: block; text-decoration: none; color: var(--ink); font-family: var(--sans); font-size: .72rem; line-height: 1.25; padding: 2px 5px; border-radius: 5px; border-left: 3px solid hsl(var(--h) 55% 48%); background: hsl(var(--h) 60% 50% / .14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip b { font-weight: 600; }
+.cal-chip.dl { border-left-color: #c0392b; background: rgba(192,57,43,.14); font-weight: 600; }
+.cal-chip.dl[style] { border-left-color: #c0392b; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 24px; }
+.cal-legend .cal-chip { display: inline-block; font-size: .78rem; padding: 3px 8px; }
+.ag-day { margin: 0 0 14px; scroll-margin-top: 80px; border-radius: 10px; }
+.ag-day.today h3 { color: var(--navy-2); }
+.ag-day.flash { animation: calflash 1.4s ease; }
+@keyframes calflash { 0%,60% { background: color-mix(in srgb, var(--navy-2) 18%, transparent); } 100% { background: transparent; } }
+.ag-day h3 { margin: 0 0 6px; font-size: 1rem; }
+.ag-day h3::first-letter { text-transform: uppercase; }
+.ag-day ul, .dl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ag-row { --h: 215; display: grid; grid-template-columns: 6.5em 1fr auto; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 8px; border-left: 4px solid hsl(var(--h) 55% 48%); background: hsl(var(--h) 60% 50% / .10); }
+.ag-row.dl { border-left-color: #c0392b; background: rgba(192,57,43,.10); }
+.ag-time { font-family: var(--sans); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ag-main a { font-weight: 600; }
+.ag-note { display: block; color: var(--muted); }
+.ag-room { font-family: var(--sans); font-size: .85rem; color: var(--ink-2); }
+.dl-item { --h: 215; display: flex; gap: 12px; padding: 8px 12px; border-radius: 8px; border-left: 4px solid #c0392b; background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.dl-item.past { opacity: .55; }
+.dl-date { min-width: 3.6em; font-family: var(--sans); font-weight: 700; font-size: 1.05rem; display: flex; flex-direction: column; }
+.dl-date small { font-weight: 400; font-size: .72rem; color: var(--muted); }
+@media (max-width: 760px) { .cal-grid { display: none; } .cal-legend { margin-top: 14px; } .ag-row { grid-template-columns: 5.2em 1fr; } .ag-room { grid-column: 2; } }
