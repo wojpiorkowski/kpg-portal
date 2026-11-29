@@ -63,7 +63,36 @@ def insert_figures(md_text: str, figs: list) -> str:
     return "\n".join(out)
 
 
+LIST_RE = re.compile(r"^\s*([*+-]|\d+[.)])\s+")
+
+
+def fix_lists(md: str) -> str:
+    """Listy muszą zaczynać się od pustej linii; numerowane punkty sklejone w akapit rozbij na osobne linie."""
+    out, in_code = [], False
+    for line in md.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        if in_code or line.lstrip().startswith(("|", "#", "@@")):
+            out.append(line)
+            continue
+        is_item = bool(LIST_RE.match(line))
+        if not is_item and len(line) > 80 and re.search(r"[:)] 1\. \S", line) and re.search(r" 2\. \S", line):
+            # akapit z wbudowaną numeracją "… : 1. A 2. B 3. C"
+            head, rest = re.split(r"(?<=[:)]) (?=1\. )", line, maxsplit=1)
+            parts = re.split(r"(?<=[.;:)\w*_\"”]) (?=\d{1,2}\. (?:\*\*|[A-ZĄĆĘŁŃÓŚŹŻ]))", rest)
+            out += [head, ""] + [f"{i + 1}. " + re.sub(r"^\d{1,2}\.\s+", "", t) for i, t in enumerate(parts)]
+            out.append("")
+            continue
+        if is_item and out and out[-1].strip() and not LIST_RE.match(out[-1]) and not out[-1].startswith(("    ", "\t")):
+            out.append("")
+        if not is_item and out and LIST_RE.match(out[-1]) and line.strip() and not line.startswith((" ", "\t")):
+            out.append("")
+        out.append(line)
+    return "\n".join(out)
+
+
 def render_report(md_text: str, figs=None) -> str:
+    md_text = fix_lists(md_text)
     # Pierwszy nagłówek H1 to tytuł lekcji, który strona pokazuje osobno.
     figs = figs or []
     md_text = re.sub(r"\A\s*#\s+.*\n", "", md_text, count=1)

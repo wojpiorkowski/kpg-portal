@@ -323,43 +323,61 @@ import { firebaseConfig } from './firebase-config.js';
 
   // ---------- test ----------
   function mountQuiz(el, quiz, sid, n) {
-    const answers = new Array(quiz.length).fill(null);
+    // answers[qi] = null (niesprawdzone) albo tablica zaznaczonych indeksów po sprawdzeniu
+    let answers, picks;
+    const reset = () => { answers = new Array(quiz.length).fill(null); picks = quiz.map(() => new Set()); };
+    const nCorrect = (q) => q.answerOptions.filter((o) => o.isCorrect).length;
     const render = () => {
-      el.innerHTML = quiz.map((q, qi) => `
+      el.innerHTML = `<p class="quiz-note"><strong>Uwaga:</strong> pytania są wielokrotnego wyboru – poprawnych odpowiedzi może być jedna lub kilka. Zaznacz wybrane odpowiedzi i kliknij „Sprawdź”.</p>` + quiz.map((q, qi) => `
         <div class="q" data-q="${qi}">
           <p class="q-text"><span class="qn">${qi + 1}.</span>${esc(q.question)}</p>
-          <div class="opts">${q.answerOptions.map((o, oi) => `<button class="opt" data-o="${oi}">${esc(o.text)}</button>`).join('')}</div>
-          ${q.hint ? `<button class="ghost small hint-btn" data-hint>Podpowiedź</button><div class="hint" hidden>${esc(q.hint)}</div>` : ''}
+          <p class="q-meta">${nCorrect(q) > 1 ? `Zaznacz wszystkie poprawne odpowiedzi (${nCorrect(q)})` : 'Zaznacz poprawną odpowiedź'}</p>
+          <div class="opts">${q.answerOptions.map((o, oi) => `<button class="opt" data-o="${oi}" aria-pressed="false">${esc(o.text)}</button>`).join('')}</div>
+          <div class="q-actions"><button class="small" data-check disabled>Sprawdź</button>
+          ${q.hint ? `<button class="ghost small hint-btn" data-hint>Podpowiedź</button>` : ''}</div>
+          ${q.hint ? `<div class="hint" hidden>${esc(q.hint)}</div>` : ''}
         </div>`).join('') + `<div class="score" hidden></div><div class="figure-actions"><button class="ghost small" data-reset>Zacznij od nowa</button></div>`;
     };
+    const isOk = (qi) => quiz[qi].answerOptions.every((o, i) => !!o.isCorrect === answers[qi].includes(i));
     const finish = () => {
-      const score = answers.filter((a, i) => a !== null && quiz[i].answerOptions[a].isCorrect).length;
+      const score = quiz.filter((_, i) => isOk(i)).length;
       const box = $('.score', el);
       box.hidden = false;
       box.innerHTML = `<strong>${score} / ${quiz.length}</strong><span>${score / quiz.length >= 0.8 ? 'Świetnie, temat opanowany.' : score / quiz.length >= 0.5 ? 'Nieźle. Wróć do raportu przy błędnych odpowiedziach.' : 'Warto jeszcze raz przeczytać raport i przejrzeć fiszki.'}</span>`;
       const prev = lessonProgress(sid, n);
       if (!prev || score >= prev.score) store.set(`done:${sid}:${n}`, { score, total: quiz.length, at: Date.now() });
     };
+    reset();
     render();
     el.addEventListener('click', (ev) => {
-      if (ev.target.closest('[data-reset]')) { answers.fill(null); render(); return; }
+      if (ev.target.closest('[data-reset]')) { reset(); render(); return; }
       const qEl = ev.target.closest('.q');
       if (!qEl) return;
       const qi = +qEl.dataset.q;
       if (ev.target.closest('[data-hint]')) { $('.hint', qEl).hidden = !$('.hint', qEl).hidden; return; }
+      if (answers[qi] !== null) return;
       const btn = ev.target.closest('.opt');
-      if (!btn || answers[qi] !== null) return;
-      const oi = +btn.dataset.o;
-      answers[qi] = oi;
-      qEl.querySelectorAll('.opt').forEach((b, i) => {
-        const o = quiz[qi].answerOptions[i];
-        b.disabled = true;
-        if (o.isCorrect) b.classList.add('correct');
-        if (i === oi && !o.isCorrect) b.classList.add('wrong');
-        if (i === oi) b.classList.add('picked');
-        if (o.rationale && (i === oi || o.isCorrect)) b.insertAdjacentHTML('beforeend', `<span class="why">${esc(o.rationale)}</span>`);
-      });
-      if (answers.every((a) => a !== null)) finish();
+      if (btn) {
+        const oi = +btn.dataset.o;
+        if (picks[qi].has(oi)) picks[qi].delete(oi); else picks[qi].add(oi);
+        btn.classList.toggle('picked', picks[qi].has(oi));
+        btn.setAttribute('aria-pressed', picks[qi].has(oi));
+        $('[data-check]', qEl).disabled = picks[qi].size === 0;
+        return;
+      }
+      if (ev.target.closest('[data-check]')) {
+        answers[qi] = [...picks[qi]];
+        qEl.querySelectorAll('.opt').forEach((b, i) => {
+          const o = quiz[qi].answerOptions[i];
+          const chosen = picks[qi].has(i);
+          b.disabled = true;
+          if (o.isCorrect) b.classList.add('correct');
+          if (chosen && !o.isCorrect) b.classList.add('wrong');
+          if (o.rationale && (chosen || o.isCorrect)) b.insertAdjacentHTML('beforeend', `<span class="why">${esc(o.rationale)}</span>`);
+        });
+        $('[data-check]', qEl).hidden = true;
+        if (answers.every((a) => a !== null)) finish();
+      }
     });
   }
 

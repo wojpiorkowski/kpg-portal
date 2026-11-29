@@ -293,3 +293,9 @@ audio { width: 100%; margin-top: 4px; }
 .fig .f-row2 { fill: transparent; }
 .fig .t { fill: var(--ink); font-size: 14.5px; }
 .fig .t-head { fill: var(--ink); font-size: 15px; font-weight: 600; }
+
+.quiz-note { background: var(--accent-soft, var(--ok-soft)); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; }
+.q-meta { margin: 2px 0 8px; font-size: .85rem; color: var(--ink-2); }
+.q-actions { display: flex; gap: 8px; margin-top: 10px; }
+.opt.picked:not(.correct):not(.wrong) { border-color: var(--navy-2); box-shadow: inset 0 0 0 1px var(--navy-2); }
+.opt.correct.picked, .opt.wrong.picked { box-shadow: none; }
