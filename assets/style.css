@@ -316,11 +316,24 @@ mark.note-mark.flash { outline: 2px solid #f5a300; }
 .note-item p { margin: 4px 0 0; white-space: pre-wrap; }
 
 /* mini-quizy sekcji */
-.mini-quiz { margin: 22px 0 8px; padding: 14px 16px; border: 1px dashed var(--line, #bbb); border-radius: 12px; background: color-mix(in srgb, var(--ok-soft, #e6f4ea) 55%, transparent); }
-.mini-quiz h4 { margin: 0 0 10px; font-size: 1rem; }
-.mini-quiz .mq { margin-bottom: 12px; }
-.mini-quiz .mq > p { margin: 0 0 6px; font-weight: 600; max-width: none; }
-.mini-quiz .opt { display: block; width: 100%; margin: 6px 0; }
+.mini-quiz { --mq: #5b4bc4; --mq-soft: rgba(91,75,196,.08); margin: 14px 0 10px; border: 1px solid color-mix(in srgb, var(--mq) 35%, transparent); border-left: 4px solid var(--mq); border-radius: 10px; background: var(--mq-soft); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .88rem; }
+@media (prefers-color-scheme: dark) { .mini-quiz { --mq: #a99cff; --mq-soft: rgba(169,156,255,.10); } }
+:root[data-theme="dark"] .mini-quiz { --mq: #a99cff; --mq-soft: rgba(169,156,255,.10); }
+:root[data-theme="light"] .mini-quiz { --mq: #5b4bc4; --mq-soft: rgba(91,75,196,.08); }
+.mini-quiz > summary { list-style: none; cursor: pointer; padding: 8px 12px; }
+.mini-quiz > summary::-webkit-details-marker { display: none; }
+.mini-quiz > summary::after { content: "▾"; float: right; color: var(--mq); transition: transform .15s; }
+.mini-quiz[open] > summary::after { transform: rotate(180deg); }
+.mini-quiz h4 { font-family: inherit; display: inline; margin: 0; font-size: .88rem; font-weight: 600; color: var(--mq); }
+.mini-quiz .mq-count { font-weight: 400; opacity: .75; margin-left: 6px; }
+.mini-quiz .mq-body { padding: 0 12px 10px; }
+.mini-quiz .mq { margin-bottom: 8px; }
+.mini-quiz .mq > p { margin: 0 0 5px; font-weight: 600; max-width: none; font-size: .9rem; }
+.mini-quiz .mq .opt:first-of-type { margin-top: 0; }
+.mini-quiz .mq { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mini-quiz .mq > p { grid-column: 1 / -1; margin-bottom: 0; }
+.mini-quiz .opt { width: 100%; margin: 0; padding: 6px 10px; font: inherit; font-size: .84rem; line-height: 1.35; text-align: left; border-radius: 8px; }
+@media (max-width: 720px) { .mini-quiz .mq { grid-template-columns: 1fr; } }
 .mini-quiz .opt.picked:not(.correct):not(.wrong) { border-color: var(--navy-2); box-shadow: inset 0 0 0 1px var(--navy-2); }
 .mq-actions { display: flex; align-items: center; gap: 12px; }
 a.note-item { display: block; text-decoration: none; color: inherit; }

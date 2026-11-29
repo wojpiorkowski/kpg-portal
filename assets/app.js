@@ -385,7 +385,7 @@ import { mountNotes } from './notes.js';
     let cur = null;
     const place = (key, before) => {
       if (!key || !mini[key] || boxes[key]) return;
-      const box = document.createElement('section');
+      const box = document.createElement('details');
       box.className = 'mini-quiz'; box.dataset.sec = key;
       if (before) report.insertBefore(box, before); else report.appendChild(box);
       boxes[key] = box;
@@ -396,10 +396,10 @@ import { mountNotes } from './notes.js';
     const draw = (key) => {
       const box = boxes[key], done = !!passed()[key];
       const qs = mini[key].map((q) => ({ ...q, opts: shuffle(q.answerOptions) }));
-      box.innerHTML = `<h4>Sprawdź się: sekcja ${esc(key)} ${done ? '<span class="tag ok">zaliczone ✓</span>' : ''}</h4>` + qs.map((q, qi) => `
+      box.innerHTML = `<summary><h4><span class="mq-ico" aria-hidden="true">✎</span> Mini-quiz · sekcja ${esc(key)} <span class="mq-count">${qs.length} pytania</span> ${done ? '<span class="tag ok">zaliczone ✓</span>' : ''}</h4></summary><div class="mq-body">` + qs.map((q, qi) => `
         <div class="mq" data-qi="${qi}"><p>${esc(q.question)}</p>
         ${q.opts.map((o, oi) => `<button class="opt" data-oi="${oi}">${esc(o.text)}</button>`).join('')}</div>`).join('')
-        + `<div class="mq-actions"><button class="primary small" data-check disabled>Sprawdź</button><span class="mq-result"></span></div>`;
+        + `<div class="mq-actions"><button class="primary small" data-check disabled>Sprawdź</button><span class="mq-result"></span></div></div>`;
       const sel = new Array(qs.length).fill(null);
       const chk = $('[data-check]', box), res = $('.mq-result', box);
       box.querySelectorAll('.mq').forEach((mq) => mq.addEventListener('click', (ev) => {
@@ -428,7 +428,7 @@ import { mountNotes } from './notes.js';
           box.querySelector('h4').insertAdjacentHTML('beforeend', ' <span class="tag ok">zaliczone ✓</span>');
         } else {
           res.innerHTML = `Poprawnie ${ok} z ${qs.length}. <button class="ghost small" data-retry>Spróbuj ponownie</button>`;
-          $('[data-retry]', box).onclick = () => draw(key);
+          $('[data-retry]', box).onclick = () => { draw(key); box.open = true; };
         }
       });
     };
