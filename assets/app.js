@@ -53,10 +53,9 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
     ['#logout', '#who', '#admin-link', '#cal-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
-    $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google lub Microsoft, aby otworzyć materiały.';
+    $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
-    $('#login-ms-btn').hidden = !!signedIn;
     $('#switch-btn').hidden = !signedIn;
   }
 
@@ -73,7 +72,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     }
   }
   $('#login-btn').onclick = () => login();
-  $('#login-ms-btn').onclick = () => login('microsoft');
   $('#switch-btn').onclick = async () => { await signOut(auth); login(); };
   $('#logout').onclick = () => signOut(auth);
 
@@ -588,7 +586,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     document.title = 'Konta · Portal KPG';
     view.innerHTML = `
       <section class="hero"><div class="eyebrow">Panel administratora</div><h1>Konta z dostępem</h1>
-      <p>Dodaj adres (Gmail lub konto Microsoft uczelni; możesz wkleić wiele naraz), a ta osoba po zalogowaniu się zobaczy wszystkie materiały. Administrator może też zarządzać kontami.</p></section>
+      <p>Dodaj adres (możesz wkleić wiele naraz), a ta osoba po zalogowaniu się kontem Google zobaczy wszystkie materiały. Administrator może też zarządzać kontami.</p></section>
       <section class="block">
         <form class="admin-form" id="add-user">
           <textarea id="new-email" rows="1" placeholder="adres@gmail.com (lub wiele adresów, po jednym w linii)" required></textarea>
