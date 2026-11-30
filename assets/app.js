@@ -2,9 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js';
-import { mountNotes } from './notes.js';
-import { mountCalendar, mountUpcoming } from './calendar.js';
+import { firebaseConfig } from './firebase-config.js?v=aa8eed9b';
+import { mountNotes } from './notes.js?v=aa8eed9b';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=aa8eed9b';
+import { runTour } from './tour.js?v=aa8eed9b';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -236,54 +237,61 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
         <h1>Twoje lekcje</h1>
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
-      <div id="tour-slot"></div>
       <div class="grid" id="subjects-grid">${cards}</div>
       <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');
-    $('#tour-open').onclick = () => toggleTour(false);
+    $('#tour-open').onclick = () => startTour(false);
     initTour();
     loadAllNotes();
     mountHomeCalendar();
   }
 
-  // ---------- samouczek „Jak korzystać z portalu” (przy pierwszym logowaniu) ----------
-  const TOUR_HTML = `<section class="tour" id="tour">
-    <h2>Jak korzystać z portalu</h2>
-    <p class="tour-lead">Każdy przedmiot dzieli się na kilka lekcji (tematów). Wchodzisz w przedmiot, wybierasz lekcję i przechodzisz ją od góry do dołu:</p>
-    <ol class="tour-steps">
-      <li><b>Infografika</b> – jedna plansza z całym tematem na start; można ją powiększyć i pobrać.</li>
-      <li><b>Raport</b> – główna treść lekcji, czytana jak skrypt, z grafikami. Pod każdą sekcją są <b>mini-quizy</b> (2 pytania) – to one zaliczają raport.</li>
-      <li><b>Fiszki</b> – pytanie po jednej stronie, odpowiedź po drugiej; oznaczaj te, które już umiesz.</li>
-      <li><b>Test</b> – pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami; w pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”.</li>
-    </ol>
-    <ul class="tour-extra">
-      <li><b>Postęp lekcji</b> to trzy równe części: raport (zaliczone mini-quizy), fiszki i test.</li>
-      <li><b>Notatki</b>: zaznacz fragment raportu i wybierz „Dodaj notatkę”. Zapisują się na Twoim koncie, a lista jest na stronie głównej.</li>
-      <li><b>Zgłoś uwagę</b> – przycisk w rogu ekranu, jeśli widzisz błąd lub coś do poprawy.</li>
-    </ul>
-    <div class="tour-actions"><button class="primary small" id="tour-ok" type="button">Rozumiem, zaczynamy</button></div>
-  </section>`;
-  function toggleTour(lock) {
-    const slot = $('#tour-slot'); if (!slot) return;
-    if ($('#tour')) { slot.innerHTML = ''; $('#subjects-grid')?.classList.remove('locked'); return; }
-    slot.innerHTML = TOUR_HTML;
+  // ---------- przewodnik „Jak korzystać z portalu” (przy pierwszym logowaniu) ----------
+  function tourSteps() {
+    let subj = state.catalog.subjects.find((x) => x.lessons.some((l) => l.ready));
+    const les = subj && subj.lessons.find((l) => l.ready);
+    const route = subj && les ? `#/${subj.id}/${les.n}` : null;
+    const L = (o) => (route ? { route, ...o } : null);
+    return [
+      { title: 'Witaj w portalu KPG', text: 'Pokażę Ci w kilku krokach, jak się tu uczyć. Możesz przejść przewodnik przyciskiem „Dalej” albo w każdej chwili go pominąć.', route: '#/' },
+      { route: '#/', sel: '#subjects-grid a.card', title: 'Przedmioty', text: 'Tu wybierasz przedmiot. Kafelki wyszarzone to przedmioty, do których lekcje dopiero powstają. Na kafelku widać postęp.', onShow: () => $('#subjects-grid')?.classList.add('tour-lift') },
+      L({ sel: '.lesson-head', title: 'Lekcje', text: 'Każdy przedmiot dzieli się na lekcje (tematy). Pokażę Ci przykładową lekcję: przechodzisz ją od góry do dołu.' }),
+      L({ sel: '#infografika', title: 'Infografika', text: 'Na początek jedna plansza z całym tematem. Możesz ją powiększyć i pobrać.' }),
+      L({ sel: '#audio', optional: true, title: 'Podsumowanie audio', text: 'Nagranie do odsłuchania, np. w drodze. Jest przy lekcjach, do których już je przygotowano.' }),
+      L({ sel: '#raport', title: 'Raport', text: 'Główna treść lekcji, czytana jak skrypt, z grafikami. Spis sekcji (po prawej na szerokim ekranie) pozwala skakać po lekcji.' }),
+      L({ sel: '.mini-quiz', title: 'Mini-quizy', text: 'Pod sekcjami raportu są mini-quizy (po 2 pytania). Ich zaliczenie liczy się jako przeczytanie raportu. Rozwiń, aby odpowiedzieć.' }),
+      L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę”. Fragment zostanie podświetlony, a notatki zapiszą się na Twoim koncie i zobaczysz je na stronie głównej.' }),
+      L({ sel: '#fiszki', title: 'Fiszki', text: 'Pytanie po jednej stronie, odpowiedź po drugiej. Klikaj kartę, aby ją odwrócić, i oznaczaj, co już umiesz („Wiem” / „Nie wiem”).' }),
+      L({ sel: '#test', title: 'Test', text: 'Pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami. W pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”. Postęp lekcji to trzy równe części: raport, fiszki i test.' }),
+      { route: '#/', sel: '#all-notes', title: 'Moje notatki', text: 'Wszystkie Twoje notatki z lekcji zbierają się tutaj. Kliknięcie przenosi do miejsca w raporcie.' },
+      { route: '#/', sel: '#fb-fab', title: 'Zgłoś uwagę', text: 'Zauważyłeś błąd w treści lub terminie, albo masz pomysł? Ten przycisk jest na każdej stronie i trafia prosto do administratora.' },
+      { route: '#/', title: 'To wszystko!', text: 'Do tego przewodnika wrócisz w każdej chwili przyciskiem „Jak korzystać z portalu” pod nagłówkiem strony głównej. Miłej nauki!' },
+    ].filter(Boolean);
+  }
+  function startTour(lock) {
+    const me = emailOf(state.user);
     if (lock) $('#subjects-grid')?.classList.add('locked');
-    $('#tour-ok').onclick = async () => {
-      slot.innerHTML = ''; $('#subjects-grid')?.classList.remove('locked');
-      const me = emailOf(state.user);
-      store.set('tour:' + me, true);
-      try { await setDoc(doc(db, 'notes', me, 'lessons', '_prefs'), { tourSeen: true }, { merge: true }); } catch (e) { /* zostaje lokalnie */ }
-    };
+    runTour({
+      steps: tourSteps(),
+      onEnd: async () => {
+        $('#subjects-grid')?.classList.remove('locked', 'tour-lift');
+        if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+        $('#subjects-grid')?.classList.remove('locked', 'tour-lift');
+        store.set('tour:' + me, true);
+        try { await setDoc(doc(db, 'notes', me, 'lessons', '_prefs'), { tourSeen: true }, { merge: true }); } catch (e) { /* zostaje lokalnie */ }
+      },
+    });
   }
   async function initTour() {
     const me = emailOf(state.user);
     if (store.get('tour:' + me, false)) return;
-    toggleTour(true);
     try {
       const d = await getDoc(doc(db, 'notes', me, 'lessons', '_prefs'));
-      if (d.exists() && d.data().tourSeen) { store.set('tour:' + me, true); if ($('#tour')) toggleTour(false); }
-    } catch (e) { /* offline: baner zostaje */ }
+      if (d.exists() && d.data().tourSeen) { store.set('tour:' + me, true); return; }
+    } catch (e) { /* offline: pokaż przewodnik */ }
+    if (location.hash && location.hash !== '#/') return;
+    startTour(true);
   }
 
   async function loadAllNotes() {

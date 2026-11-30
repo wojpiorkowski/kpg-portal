@@ -55,15 +55,21 @@ def opaque_name(rel: str) -> str:
 
 
 def stamp_assets():
-    """Wersjonuje zasoby w index.html (?v=hash), żeby przeglądarki nie trzymały starego CSS/JS."""
+    """Wersjonuje zasoby w index.html i importach app.js (?v=hash), żeby przeglądarki nie trzymały starego CSS/JS."""
+    imp = re.compile(r"(from '\./[\w.-]+\.js)(?:\?v=\w+)?'")
     h = hashlib.sha256()
     for f in sorted((ROOT / "assets").glob("*")):
         if f.suffix in (".css", ".js"):
-            h.update(f.read_bytes())
+            h.update(imp.sub(r"\1'", f.read_text()).encode())
     v = h.hexdigest()[:8]
     idx = ROOT / "index.html"
     txt = re.sub(r'(assets/[\w.-]+\.(?:css|js))\?v=\w+', r'\1?v=' + v, idx.read_text())
     idx.write_text(txt)
+    for f in (ROOT / "assets").glob("*.js"):
+        t = f.read_text()
+        t2 = imp.sub(lambda m: m.group(1) + "?v=" + v + "'", t)
+        if t2 != t:
+            f.write_text(t2)
     print("wersja zasobów:", v)
 
 
