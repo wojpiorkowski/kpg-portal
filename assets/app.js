@@ -201,7 +201,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     const ref = doc(db, 'notes', emailOf(state.user), 'lessons', '_prefs');
     let prefs = store.get('calprefs', {});
     try { const d = await getDoc(ref); if (d.exists()) { prefs = { ...prefs, ...(d.data().calendar || {}) }; store.set('calprefs', prefs); } } catch (e) { /* offline: lokalne ustawienia */ }
-    return { prefs, savePrefs: async (p) => { prefs = { ...prefs, ...p }; store.set('calprefs', prefs); try { await setDoc(ref, { calendar: prefs, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } } };
+    return { prefs, savePrefs: async (p) => { prefs = { ...prefs, ...p }; store.set('calprefs', prefs); try { await setDoc(ref, { calendar: prefs, updatedAt: serverTimestamp() }, { merge: true }); } catch (e) { /* zostaje lokalnie */ } } };
   }
   async function mountHomeCalendar() {
     const box = $('#home-cal');
@@ -236,11 +236,58 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
         <h1>Twoje lekcje</h1>
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, prezentacja, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
-      <div class="grid">${cards}</div>
+      <div id="tour-slot"></div>
+      <div class="grid" id="subjects-grid">${cards}</div>
       <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
+    $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');
+    $('#tour-open').onclick = () => toggleTour(false);
+    initTour();
     loadAllNotes();
     mountHomeCalendar();
+  }
+
+  // ---------- samouczek „Jak korzystać z portalu” (przy pierwszym logowaniu) ----------
+  const TOUR_HTML = `<section class="tour" id="tour">
+    <h2>Jak korzystać z portalu</h2>
+    <p class="tour-lead">Każdy przedmiot dzieli się na kilka lekcji (tematów). Wchodzisz w przedmiot, wybierasz lekcję i przechodzisz ją od góry do dołu:</p>
+    <ol class="tour-steps">
+      <li><b>Infografika</b> – jedna plansza z całym tematem na start; można ją powiększyć i pobrać.</li>
+      <li><b>Audio</b> – podsumowanie do odsłuchania (np. w drodze). Jest przy wybranych lekcjach.</li>
+      <li><b>Raport</b> – główna treść lekcji, czytana jak skrypt, z grafikami. Pod każdą sekcją są <b>mini-quizy</b> (2 pytania) – to one zaliczają raport.</li>
+      <li><b>Prezentacja</b> – slajdy do przejrzenia lub pobrania (przy wybranych lekcjach).</li>
+      <li><b>Fiszki</b> – pytanie po jednej stronie, odpowiedź po drugiej; oznaczaj te, które już umiesz.</li>
+      <li><b>Test</b> – pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami; w pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”.</li>
+    </ol>
+    <ul class="tour-extra">
+      <li><b>Postęp lekcji</b> to trzy równe części: raport (zaliczone mini-quizy), fiszki i test.</li>
+      <li><b>Notatki</b>: zaznacz fragment raportu i wybierz „Dodaj notatkę”. Zapisują się na Twoim koncie, a lista jest na stronie głównej.</li>
+      <li><b>Przedmiot</b> ma też warunki zaliczenia i (z czasem) mapę myśli.</li>
+      <li><b>Kalendarz</b> z planem zajęć i terminami zaliczeń jest na dole tej strony (lista lub siatka); wybierz swoją grupę.</li>
+      <li><b>Zgłoś uwagę</b> – przycisk w rogu ekranu, jeśli widzisz błąd lub coś do poprawy.</li>
+    </ul>
+    <div class="tour-actions"><button class="primary small" id="tour-ok" type="button">Rozumiem, zaczynamy</button></div>
+  </section>`;
+  function toggleTour(lock) {
+    const slot = $('#tour-slot'); if (!slot) return;
+    if ($('#tour')) { slot.innerHTML = ''; $('#subjects-grid')?.classList.remove('locked'); return; }
+    slot.innerHTML = TOUR_HTML;
+    if (lock) $('#subjects-grid')?.classList.add('locked');
+    $('#tour-ok').onclick = async () => {
+      slot.innerHTML = ''; $('#subjects-grid')?.classList.remove('locked');
+      const me = emailOf(state.user);
+      store.set('tour:' + me, true);
+      try { await setDoc(doc(db, 'notes', me, 'lessons', '_prefs'), { tourSeen: true }, { merge: true }); } catch (e) { /* zostaje lokalnie */ }
+    };
+  }
+  async function initTour() {
+    const me = emailOf(state.user);
+    if (store.get('tour:' + me, false)) return;
+    toggleTour(true);
+    try {
+      const d = await getDoc(doc(db, 'notes', me, 'lessons', '_prefs'));
+      if (d.exists() && d.data().tourSeen) { store.set('tour:' + me, true); if ($('#tour')) toggleTour(false); }
+    } catch (e) { /* offline: baner zostaje */ }
   }
 
   async function loadAllNotes() {

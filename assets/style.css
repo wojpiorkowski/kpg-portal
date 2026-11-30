@@ -417,3 +417,12 @@ a.note-item small { color: var(--ink-2, #666); }
 .unlock-card .google .ms-logo { border-radius: 0; place-items: initial; display: inline-block; width: 14px; height: 14px; background: linear-gradient(#f25022 0 0) 0 0/6px 6px no-repeat, linear-gradient(#7fba00 0 0) 8px 0/6px 6px no-repeat, linear-gradient(#00a4ef 0 0) 0 8px/6px 6px no-repeat, linear-gradient(#ffb900 0 0) 8px 8px/6px 6px no-repeat; vertical-align: -2px; }
 #login-ms-btn { margin-top: 10px; }
 @media (max-width: 760px) { .view-toggle { display: none; } }
+
+.tour { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--navy-2); border-radius: 14px; padding: 20px 24px; margin: 0 0 22px; }
+.tour h2 { margin: 0 0 6px; font-size: 1.35rem; }
+.tour-lead { margin: 0 0 10px; color: var(--muted); }
+.tour-steps { margin: 0 0 12px; padding-left: 1.3em; display: grid; gap: 6px; }
+.tour-extra { margin: 0 0 14px; padding-left: 1.2em; display: grid; gap: 5px; font-size: .95rem; }
+.tour-actions { display: flex; justify-content: flex-end; }
+.grid.locked { opacity: .38; filter: grayscale(1); pointer-events: none; user-select: none; }
+#tour-open { margin-top: 12px; }
