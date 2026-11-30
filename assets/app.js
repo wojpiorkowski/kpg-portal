@@ -1,11 +1,11 @@
 // Portal KPG: logowanie Google (Firebase), odczyt zaszyfrowanych materiałów i widoki.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=aa8eed9b';
-import { mountNotes } from './notes.js?v=aa8eed9b';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=aa8eed9b';
-import { runTour } from './tour.js?v=aa8eed9b';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js?v=5c60edee';
+import { mountNotes } from './notes.js?v=5c60edee';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=5c60edee';
+import { runTour } from './tour.js?v=5c60edee';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -101,7 +101,38 @@ import { runTour } from './tour.js?v=aa8eed9b';
     $('#fb-fab').hidden = false;
     route();
     if (state.role === 'admin') countNewFeedback();
+    logLogin(email, user);
   });
+
+  // ---------- aktywność: historia logowań i podsumowanie postępów (czyta tylko admin) ----------
+  async function logLogin(email, user) {
+    try {
+      const tag = 'kpg:login:' + email;
+      if (sessionStorage.getItem(tag)) { syncProgress(); return; } // jedno wpisanie na sesję karty
+      sessionStorage.setItem(tag, '1');
+      await addDoc(collection(db, 'logins'), { email, name: user.displayName || '', at: serverTimestamp() });
+      const ref = doc(db, 'activity', email);
+      const cur = await getDoc(ref);
+      await setDoc(ref, { email, name: user.displayName || '', lastLogin: serverTimestamp(), loginCount: (cur.exists() ? cur.data().loginCount || 0 : 0) + 1 }, { merge: true });
+      syncProgress();
+    } catch (e) { /* brak reguł lub offline: pomijamy */ }
+  }
+  let syncTimer = null;
+  function syncProgress() {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        if (!state.catalog || !state.user) return;
+        const progress = {};
+        state.catalog.subjects.forEach((sc) => sc.lessons.filter((l) => l.ready).forEach((l) => {
+          const st = lessonStats(sc.id, l.n);
+          if (st.pct > 0 || st.q) progress[`${sc.id}_${l.n}`] = { pct: st.pct, mp: st.mp, mt: st.mt, fc: st.fc, fct: st.fct, score: st.q ? st.q.score : null, total: st.q ? st.q.total : null };
+        }));
+        if (!Object.keys(progress).length) return;
+        await setDoc(doc(db, 'activity', emailOf(state.user)), { email: emailOf(state.user), progress, progressAt: serverTimestamp() }, { merge: true });
+      } catch (e) { /* offline */ }
+    }, 1500);
+  }
 
   // ---------- zgłaszanie uwag (dymek w rogu) ----------
   const FB_CATS = { termin: 'Termin', tresc: 'Treść', zaliczenie: 'Zaliczenie', inne: 'Inne' };
@@ -481,7 +512,7 @@ import { runTour } from './tour.js?v=aa8eed9b';
       if (act === 'know' || act === 'dunno') {
         const i = order[pos];
         act === 'know' ? known.add(i) : known.delete(i);
-        store.set('fc:' + key, [...known]);
+        store.set('fc:' + key, [...known]); syncProgress();
         go(1);
       }
     });
@@ -548,7 +579,7 @@ import { runTour } from './tour.js?v=aa8eed9b';
         chk.hidden = true;
         if (ok === qs.length) {
           res.textContent = 'Zaliczone!';
-          const p = passed(); p[key] = true; store.set(`mini:${sid}:${n}`, p); saveRemote();
+          const p = passed(); p[key] = true; store.set(`mini:${sid}:${n}`, p); saveRemote(); syncProgress();
           box.querySelector('h4').insertAdjacentHTML('beforeend', ' <span class="tag ok">zaliczone ✓</span>');
         } else {
           res.innerHTML = `Poprawnie ${ok} z ${qs.length}. <button class="ghost small" data-retry>Spróbuj ponownie</button>`;
@@ -590,7 +621,7 @@ import { runTour } from './tour.js?v=aa8eed9b';
       box.hidden = false;
       box.innerHTML = `<strong>${score} / ${quiz.length}</strong><span>${score / quiz.length >= 0.8 ? 'Świetnie, temat opanowany.' : score / quiz.length >= 0.5 ? 'Nieźle. Wróć do raportu przy błędnych odpowiedziach.' : 'Warto jeszcze raz przeczytać raport i przejrzeć fiszki.'}</span>`;
       const prev = lessonProgress(sid, n);
-      if (!prev || score >= prev.score) store.set(`done:${sid}:${n}`, { score, total: quiz.length, at: Date.now() });
+      if (!prev || score >= prev.score) { store.set(`done:${sid}:${n}`, { score, total: quiz.length, at: Date.now() }); syncProgress(); }
     };
     reset();
     render();
@@ -643,6 +674,10 @@ import { runTour } from './tour.js?v=aa8eed9b';
         <table class="users"><thead><tr><th>Konto</th><th>Rola</th><th></th></tr></thead><tbody id="users"><tr><td colspan="3" class="loading">Wczytuję…</td></tr></tbody></table>
         <p class="note">Nie możesz usunąć ani zdegradować własnego konta, żeby portal nie został bez administratora.</p>
       </section>
+      <section class="block"><h2 class="block-title"><span class="icon">📊</span>Aktywność użytkowników</h2>
+        <div id="act-summary" class="loading">Wczytuję…</div>
+        <h3 class="act-sub">Ostatnie logowania</h3>
+        <div id="act-logins"></div></section>
       <section class="block"><h2 class="block-title"><span class="icon">💬</span>Zgłoszone uwagi</h2>
         <div class="fb-filter"><button class="seg on" data-f="new">Nowe</button><button class="seg" data-f="all">Wszystkie</button></div>
         <div id="fb-list" class="loading">Wczytuję…</div></section>`;
@@ -684,6 +719,30 @@ import { runTour } from './tour.js?v=aa8eed9b';
       loadFb();
     }));
     loadFb();
+    const loadActivity = async () => {
+      const sumBox = $('#act-summary'), logBox = $('#act-logins');
+      const fmt = (t) => (t?.seconds ? new Date(t.seconds * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }) : '–');
+      try {
+        const acts = (await getDocs(collection(db, 'activity'))).docs.map((d) => ({ email: d.id, ...d.data() }));
+        const lessons = {};
+        state.catalog.subjects.forEach((sc) => sc.lessons.filter((l) => l.ready).forEach((l) => { lessons[`${sc.id}_${l.n}`] = `${sc.short || sc.name} · L${l.n}`; }));
+        const totalReady = Object.keys(lessons).length || 1;
+        acts.sort((a, b) => (b.lastLogin?.seconds || 0) - (a.lastLogin?.seconds || 0));
+        sumBox.className = '';
+        sumBox.innerHTML = acts.length ? `<table class="users act"><thead><tr><th>Konto</th><th>Ostatnie logowanie</th><th>Logowań</th><th>Postęp (średnio z gotowych lekcji)</th><th>Szczegóły</th></tr></thead><tbody>` + acts.map((a) => {
+          const pr = a.progress || {};
+          const sum = Object.values(pr).reduce((x, p) => x + (p.pct || 0), 0);
+          const pct = Math.round(sum / totalReady);
+          const det = Object.entries(pr).sort().map(([k, p]) => `<li>${esc(lessons[k] || k)}: ${p.pct}% <small class="muted">(mini-quizy ${p.mp}/${p.mt || 0}, fiszki ${p.fc}/${p.fct || 0}, test ${p.score == null ? '–' : p.score + '/' + p.total})</small></li>`).join('');
+          return `<tr><td class="email">${esc(a.name || '')} <small class="muted">${esc(a.email)}</small></td><td>${fmt(a.lastLogin)}</td><td>${a.loginCount || 0}</td>
+            <td><div class="progress thin"><span style="width:${pct}%"></span></div><small>${pct}%</small></td>
+            <td>${det ? `<details><summary>Lekcje (${Object.keys(pr).length})</summary><ul class="act-det">${det}</ul></details>` : '<span class="muted">brak</span>'}</td></tr>`;
+        }).join('') + '</tbody></table>' : '<p class="muted">Brak danych. Pojawią się po kolejnych logowaniach użytkowników.</p>';
+        const logs = (await getDocs(query(collection(db, 'logins'), orderBy('at', 'desc'), limit(100)))).docs.map((d) => d.data());
+        logBox.innerHTML = logs.length ? `<table class="users"><thead><tr><th>Kiedy</th><th>Konto</th></tr></thead><tbody>${logs.map((l) => `<tr><td>${fmt(l.at)}</td><td class="email">${esc(l.name || '')} <small class="muted">${esc(l.email)}</small></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Brak zapisanych logowań.</p>';
+      } catch (e) { sumBox.className = ''; sumBox.innerHTML = '<p class="error">Nie udało się wczytać aktywności (czy reguły Firestore są opublikowane?).</p>'; console.error(e); }
+    };
+    loadActivity();
     const me = emailOf(state.user);
     const load = async () => {
       const snap = await getDocs(collection(db, 'users'));

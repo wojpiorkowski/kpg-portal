@@ -436,3 +436,8 @@ a.note-item small { color: var(--ink-2, #666); }
 .tour-arrow.top { bottom: -8px; margin-left: -7px; border-left: 0; border-top: 0; }
 .tour-arrow.right { left: -8px; margin-top: -7px; border-top: 0; border-right: 0; }
 .tour-arrow.left { right: -8px; margin-top: -7px; border-bottom: 0; border-left: 0; }
+
+.act-sub { margin: 22px 0 6px; font-size: 1rem; }
+.users.act .progress { min-width: 110px; }
+.act-det { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
+.users details summary { cursor: pointer; }
