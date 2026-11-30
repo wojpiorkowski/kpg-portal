@@ -591,7 +591,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
       <p>Dodaj adres Gmail, a ta osoba po zalogowaniu się kontem Google zobaczy wszystkie materiały. Administrator może też zarządzać kontami.</p></section>
       <section class="block">
         <form class="admin-form" id="add-user">
-          <input type="email" id="new-email" placeholder="adres@gmail.com" required>
+          <textarea id="new-email" rows="1" placeholder="adres@gmail.com (lub wiele adresów, po jednym w linii)" required></textarea>
           <select id="new-role"><option value="user">Użytkownik</option><option value="admin">Administrator</option></select>
           <button class="primary" type="submit">Dodaj konto</button>
         </form>
@@ -655,10 +655,10 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     $('#add-user').onsubmit = async (ev) => {
       ev.preventDefault();
       $('#admin-error').textContent = '';
-      const email = $('#new-email').value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#admin-error').textContent = 'To nie wygląda na adres e-mail.'; return; }
+      const list = [...new Set(($('#new-email').value.toLowerCase().match(/[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+/g) || []))];
+      if (!list.length) { $('#admin-error').textContent = 'To nie wygląda na adres e-mail.'; return; }
       try {
-        await setDoc(doc(db, 'users', email), { role: $('#new-role').value, addedBy: me, addedAt: serverTimestamp() });
+        for (const email of list) await setDoc(doc(db, 'users', email), { role: $('#new-role').value, addedBy: me, addedAt: serverTimestamp() });
         $('#new-email').value = '';
         await load();
       } catch (e) { fail(e); }
