@@ -588,7 +588,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     document.title = 'Konta · Portal KPG';
     view.innerHTML = `
       <section class="hero"><div class="eyebrow">Panel administratora</div><h1>Konta z dostępem</h1>
-      <p>Dodaj adres Gmail, a ta osoba po zalogowaniu się kontem Google zobaczy wszystkie materiały. Administrator może też zarządzać kontami.</p></section>
+      <p>Dodaj adres (Gmail lub konto Microsoft uczelni; możesz wkleić wiele naraz), a ta osoba po zalogowaniu się zobaczy wszystkie materiały. Administrator może też zarządzać kontami.</p></section>
       <section class="block">
         <form class="admin-form" id="add-user">
           <textarea id="new-email" rows="1" placeholder="adres@gmail.com (lub wiele adresów, po jednym w linii)" required></textarea>

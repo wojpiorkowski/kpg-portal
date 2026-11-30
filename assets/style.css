@@ -258,7 +258,7 @@ audio { width: 100%; margin-top: 4px; }
 .who { font-size: .85rem; color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .who { display: none; } }
 .admin-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.admin-form input[type="email"] { flex: 1 1 240px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.admin-form input[type="email"], .admin-form textarea { flex: 1 1 240px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; resize: vertical; min-height: 42px; }
 .admin-form select, .users select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
 .users { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .users td, .users th { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: .95rem; }
