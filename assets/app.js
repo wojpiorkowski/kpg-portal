@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=82484e67';
-import { mountNotes } from './notes.js?v=82484e67';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=82484e67';
-import { runTour } from './tour.js?v=82484e67';
+import { firebaseConfig } from './firebase-config.js?v=160c7f54';
+import { mountNotes } from './notes.js?v=160c7f54';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=160c7f54';
+import { runTour } from './tour.js?v=160c7f54';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -362,7 +362,7 @@ import { runTour } from './tour.js?v=82484e67';
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
     }).join('');
     const mindRel = `${s.id}/mindmap.png`;
-    const credit = (s.credit && s.credit.length) ? `<section class="block credit"><h2 class="block-title"><span class="icon">✓</span>Warunki zaliczenia</h2><div class="credit-grid">${s.credit.map((c) => `<div class="credit-card"><h3>${esc(c.form)}<span class="tag">${esc(c.who)}</span></h3><p class="credit-how">${esc(c.how)}</p><p><strong>Termin:</strong> ${esc(c.when)}</p>${c.extra ? `<p class="credit-extra">${esc(c.extra)}</p>` : ''}</div>`).join('')}</div></section>` : '';
+    const credit = (s.credit && s.credit.length) ? `<section class="block credit"><h2 class="block-title"><span class="icon">✓</span>Warunki zaliczenia</h2><div class="credit-grid">${s.credit.map((c) => `<div class="credit-card"><h3>${esc(c.form)}<span class="tag">${esc(c.who)}</span></h3><p class="credit-how">${esc(c.how)}</p><p><strong>Termin:</strong> ${esc(c.when)}</p>${c.extra ? `<p class="credit-extra">${esc(c.extra)}</p>` : ''}${c.list && c.list.length ? `<ol class="credit-list">${c.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>`).join('')}</div></section>` : '';
     view.innerHTML = `
       <section class="hero">
         <div class="eyebrow">Przedmiot</div>
