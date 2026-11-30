@@ -13,7 +13,7 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
   nazwy plików nieczytelne, `catalog.bin` z mapą plików). Klucz prywatny (PKCS8) siedzi w Firestore `secrets/content`
   i czytają go tylko konta z listy. Claude dodaje lekcje używając klucza publicznego, bez znajomości hasła.
 - Firestore `firestore.rules` (publikowane ręcznie w konsoli Firebase → Firestore → Reguły; Claude może to zrobić w Chrome Wojtka
-  po jego zgodzie): `users`, `secrets`, `notes/{email}/lessons/{docId}` (notatki oraz `{sid}_{n}_progress` z postępem mini-quizów).
+  po jego zgodzie): `users`, `secrets`, `notes/{email}/lessons/{docId}` (notatki, `{sid}_{n}_progress` z postępem mini-quizów, `_prefs` z grupą kalendarza), `feedback/{id}` (dymek „Zgłoś uwagę”: tworzy każdy członek, czyta/zmienia status/usuwa admin; lista w `#/admin`).
 - Treść źródłowa NIE jest w repo: `/home/claude/kpg-content/` (catalog.json + `<przedmiot>/lekcja-NN/…`) i surowe pliki
   `/home/claude/kpg-raw/Lxx_*` (kopia w `/mnt/project-files/kpg-portal-content/raw/`). Odtwarzać z kopii, gdy kontener jest nowy.
 
