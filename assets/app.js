@@ -253,7 +253,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     <p class="tour-lead">Każdy przedmiot dzieli się na kilka lekcji (tematów). Wchodzisz w przedmiot, wybierasz lekcję i przechodzisz ją od góry do dołu:</p>
     <ol class="tour-steps">
       <li><b>Infografika</b> – jedna plansza z całym tematem na start; można ją powiększyć i pobrać.</li>
-      <li><b>Audio</b> – podsumowanie do odsłuchania (np. w drodze). Jest przy wybranych lekcjach.</li>
       <li><b>Raport</b> – główna treść lekcji, czytana jak skrypt, z grafikami. Pod każdą sekcją są <b>mini-quizy</b> (2 pytania) – to one zaliczają raport.</li>
       <li><b>Prezentacja</b> – slajdy do przejrzenia lub pobrania (przy wybranych lekcjach).</li>
       <li><b>Fiszki</b> – pytanie po jednej stronie, odpowiedź po drugiej; oznaczaj te, które już umiesz.</li>
@@ -262,8 +261,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     <ul class="tour-extra">
       <li><b>Postęp lekcji</b> to trzy równe części: raport (zaliczone mini-quizy), fiszki i test.</li>
       <li><b>Notatki</b>: zaznacz fragment raportu i wybierz „Dodaj notatkę”. Zapisują się na Twoim koncie, a lista jest na stronie głównej.</li>
-      <li><b>Przedmiot</b> ma też warunki zaliczenia i (z czasem) mapę myśli.</li>
-      <li><b>Kalendarz</b> z planem zajęć i terminami zaliczeń jest na dole tej strony (lista lub siatka); wybierz swoją grupę.</li>
       <li><b>Zgłoś uwagę</b> – przycisk w rogu ekranu, jeśli widzisz błąd lub coś do poprawy.</li>
     </ul>
     <div class="tour-actions"><button class="primary small" id="tour-ok" type="button">Rozumiem, zaczynamy</button></div>
