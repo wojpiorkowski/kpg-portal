@@ -39,7 +39,7 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
 - Układ na pełną szerokość strony (max 1760 px). Pokazywać postęp: raport (zaliczone mini-quizy) + fiszki + test, po 1/3.
 - Notatki: zaznaczenie fragmentu raportu → „Dodaj notatkę”, podświetlenie, zapis per użytkownik w Firestore; lista w widoku głównym.
 - Prezentacji NIE robimy (decyzja Wojtka 2026-11-30): nie generować, nie pokazywać na portalu.
-- Mapa myśli: jedna na przedmiot (`<przedmiot>/mindmap.png`). Bez wideo.
+- Mapy myśli: NIE robimy i nie pokazujemy (decyzja Wojtka 2026-11-30, na zawsze). Bez wideo.
 - Pytania do użytkownika: tylko gdy coś blokuje; zmiany zabezpieczeń (np. reguły Firebase) – po jego wyraźnej zgodzie.
 
 ## NotebookLM – technika (Claude in Chrome, notes w notebook.google.com)

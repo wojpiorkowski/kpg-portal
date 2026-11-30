@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=b82ebb69';
-import { mountNotes } from './notes.js?v=b82ebb69';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=b82ebb69';
-import { runTour } from './tour.js?v=b82ebb69';
+import { firebaseConfig } from './firebase-config.js?v=4a1d1c7a';
+import { mountNotes } from './notes.js?v=4a1d1c7a';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=4a1d1c7a';
+import { runTour } from './tour.js?v=4a1d1c7a';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -361,7 +361,6 @@ import { runTour } from './tour.js?v=b82ebb69';
       const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${l.ready ? '' : '<span class="tag">wkrótce</span>'}</h3><p>${esc(l.scope || '')}</p>${l.ready ? `<div class="chips">${chips}</div>${bar}` : ''}</div>`;
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
     }).join('');
-    const mindRel = `${s.id}/mindmap.png`;
     const credit = (s.credit && s.credit.length) ? `<section class="block credit"><h2 class="block-title"><span class="icon">✓</span>Warunki zaliczenia</h2><div class="credit-grid">${s.credit.map((c) => `<div class="credit-card"><h3>${esc(c.form)}<span class="tag">${esc(c.who)}</span></h3><p class="credit-how">${esc(c.how)}</p><p><strong>Termin:</strong> ${esc(c.when)}</p>${c.extra ? `<p class="credit-extra">${esc(c.extra)}</p>` : ''}${c.list && c.list.length ? `<ol class="credit-list">${c.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>`).join('')}</div></section>` : '';
     view.innerHTML = `
       <section class="hero">
@@ -371,9 +370,7 @@ import { runTour } from './tour.js?v=b82ebb69';
         <div class="subject-progress"><div class="progress"><span style="width:${subjectPct(s)}%"></span></div><span class="muted">Postęp w przedmiocie: ${subjectPct(s)}%</span></div>
       </section>
       ${credit}
-      ${has(mindRel) ? `<section class="block"><h2 class="block-title"><span class="icon">◎</span>Mapa myśli przedmiotu</h2><div class="figure" id="mindmap"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
       <ol class="lesson-list">${items}</ol>`;
-    if (has(mindRel)) mountImage($('#mindmap'), mindRel, 'Mapa myśli: ' + s.name);
   }
 
   async function mountImage(el, rel, alt) {

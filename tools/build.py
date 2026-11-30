@@ -6,7 +6,6 @@ Użycie:
 
 Folder z treścią (NIE trafia do repozytorium):
     catalog.json                      lista przedmiotów i lekcji
-    <przedmiot>/mindmap.png           opcjonalnie
     <przedmiot>/lekcja-01/lesson.json raport, fiszki, test
     <przedmiot>/lekcja-01/audio.m4a   (oraz slides.pdf, infographic.png)
 
