@@ -234,7 +234,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
       <section class="hero">
         <div class="eyebrow">Konsulting Prawny i Gospodarczy · semestr I</div>
         <h1>Twoje lekcje</h1>
-        <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, prezentacja, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
+        <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
       <div id="tour-slot"></div>
       <div class="grid" id="subjects-grid">${cards}</div>
@@ -254,7 +254,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     <ol class="tour-steps">
       <li><b>Infografika</b> – jedna plansza z całym tematem na start; można ją powiększyć i pobrać.</li>
       <li><b>Raport</b> – główna treść lekcji, czytana jak skrypt, z grafikami. Pod każdą sekcją są <b>mini-quizy</b> (2 pytania) – to one zaliczają raport.</li>
-      <li><b>Prezentacja</b> – slajdy do przejrzenia lub pobrania (przy wybranych lekcjach).</li>
       <li><b>Fiszki</b> – pytanie po jednej stronie, odpowiedź po drugiej; oznaczaj te, które już umiesz.</li>
       <li><b>Test</b> – pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami; w pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”.</li>
     </ol>
@@ -366,12 +365,11 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     }
     store.set(`seen:${s.id}:${l.n}`, Date.now());
     const f = (name) => (name && has(`${dir}/${name}`) ? `${dir}/${name}` : null);
-    const audio = f(data.audio), slides = f(data.slides), info = f(data.infographic);
+    const audio = f(data.audio), info = f(data.infographic);
     const sections = [
       info && ['infografika', 'Infografika'],
       audio && ['audio', 'Podsumowanie audio'],
       data.report_html && ['raport', 'Raport'],
-      slides && ['prezentacja', 'Prezentacja'],
       data.flashcards?.length && ['fiszki', 'Fiszki'],
       data.quiz?.length && ['test', 'Test sprawdzający'],
     ].filter(Boolean);
@@ -390,7 +388,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
           ${info ? `<section class="block" id="infografika"><h2 class="block-title"><span class="icon">▦</span>Infografika</h2><div class="figure" id="info-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${audio ? `<section class="block" id="audio"><h2 class="block-title"><span class="icon">♪</span>Podsumowanie audio</h2><div id="audio-slot" class="loading">Odszyfrowuję nagranie…</div></section>` : ''}
           ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article><div id="read-end" class="read-end"></div></section>` : ''}
-          ${slides ? `<section class="block" id="prezentacja"><h2 class="block-title"><span class="icon">▭</span>Prezentacja</h2><div id="slides-slot" class="loading">Odszyfrowuję…</div></section>` : ''}
           ${data.flashcards?.length ? `<section class="block" id="fiszki"><h2 class="block-title"><span class="icon">⇄</span>Fiszki</h2><div id="fc-slot"></div></section>` : ''}
           ${data.quiz?.length ? `<section class="block" id="test"><h2 class="block-title"><span class="icon">✓</span>Test sprawdzający</h2><div id="quiz-slot"></div></section>` : ''}
           <nav class="lesson-nav">
@@ -434,9 +431,6 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     if (audio) blobUrl(audio).then((url) => {
       $('#audio-slot').outerHTML = `<audio controls preload="metadata" src="${url}"></audio><div class="figure-actions"><a class="ghost small" href="${url}" download="lekcja-${pad(l.n)}-audio.${audio.split('.').pop()}">Pobierz audio</a></div>`;
     }).catch(() => { $('#audio-slot').textContent = 'Nie udało się wczytać nagrania.'; });
-    if (slides) blobUrl(slides).then((url) => {
-      $('#slides-slot').outerHTML = `<iframe class="pdf-frame" src="${url}" title="Prezentacja"></iframe><div class="figure-actions"><a class="primary small" href="${url}" target="_blank" rel="noopener">Otwórz prezentację</a><a class="ghost small" href="${url}" download="lekcja-${pad(l.n)}-prezentacja.pdf">Pobierz PDF</a></div>`;
-    }).catch(() => { $('#slides-slot').textContent = 'Nie udało się wczytać prezentacji.'; });
   }
 
   // ---------- fiszki ----------

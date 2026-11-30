@@ -9,11 +9,10 @@ Surowe pliki (nazwy ustala konwencja pobierania, prefiks to Lxx):
     Lxx_test.json            {"quiz":[...]} z NotebookLM (answerOptions, rationale, hint)
     Lxx_fiszki.json          [{"front","back"}, ...]
     Lxx_audio.m4a            albo Lxx_audio.part1, Lxx_audio.part2, ... (sklejane po kolei)
-    Lxx_prezentacja.pdf      pobrany PDF prezentacji
     Lxx_infografika.png      pobrana infografika
     Lxx_figures.json         opcjonalnie: grafiki SVG do raportu (patrz tools/figs.py)
 
-Wynik: <folder_z_treścią>/<id>/lekcja-NN/{lesson.json, audio.m4a, slides.pdf, infographic.jpg}
+Wynik: <folder_z_treścią>/<id>/lekcja-NN/{lesson.json, audio.m4a, infographic.jpg}
 oraz ustawienie ready=true tej lekcji w catalog.json.
 """
 import json
@@ -177,10 +176,6 @@ def main():
         (out / "audio.m4a").write_bytes(single.read_bytes())
         lesson["audio"] = "audio.m4a"
 
-    pdf = raw / f"{p}_prezentacja.pdf"
-    if pdf.exists():
-        write_pdf(pdf, out / "slides.pdf", pdf_title(content, sid, n))
-        lesson["slides"] = "slides.pdf"
 
     png = raw / f"{p}_infografika.png"
     if png.exists():

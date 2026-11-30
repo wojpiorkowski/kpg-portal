@@ -22,7 +22,7 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
 
 ## Budowanie lekcji
 1. Surowe pliki: `Lxx_raport.md`, `Lxx_fiszki.json`, `Lxx_test.json`, `Lxx_infografika.png`, opcjonalnie `Lxx_audio.part1/2`
-   (cięte po 8 MiB), `Lxx_prezentacja.pdf`, `Lxx_figures.json` (grafiki SVG), `Lxx_mini.json` (mini-quizy).
+   (cięte po 8 MiB), `Lxx_figures.json` (grafiki SVG), `Lxx_mini.json` (mini-quizy).
 2. `python3 tools/make_lesson.py /home/claude/kpg-content <id_przedmiotu> <n> /home/claude/kpg-raw` składa `lesson.json`
    (naprawia listy markdown, usuwa odwołania „[Slajd 18]”, wstawia grafiki, ustawia tytuł PDF).
 3. W `catalog.json` ustaw `"ready": true` dla lekcji, potem `python3 tools/build.py /home/claude/kpg-content`, commit, push.
@@ -32,18 +32,18 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
   sekcji (`tools/mini_helper.py`: `q(pytanie, poprawna, [3 błędne], uzasadnienie)`). Opcje są losowo mieszane w UI.
 
 ## Preferencje Wojtka (stosuj do wszystkich lekcji)
-- Kolejność w lekcji: infografika → audio → raport → prezentacja → fiszki → test.
+- Kolejność w lekcji: infografika → audio → raport → fiszki → test.
 - Fiszki i test MUSZĄ pochodzić z NotebookLM (z podpowiedziami i wyjaśnieniami), nie od Claude. Test: opcja „Więcej” pytań (26–27 szt.),
   pytania wielokrotnego wyboru: zaznaczanie kilku odpowiedzi i przycisk „Sprawdź”, informacja o tym na początku testu.
 - Raport = główna treść; listy punktowane każdy punkt od nowej linii; zero odwołań do slajdów/źródeł w treści.
 - Układ na pełną szerokość strony (max 1760 px). Pokazywać postęp: raport (zaliczone mini-quizy) + fiszki + test, po 1/3.
 - Notatki: zaznaczenie fragmentu raportu → „Dodaj notatkę”, podświetlenie, zapis per użytkownik w Firestore; lista w widoku głównym.
-- Prezentacja: czytelny tytuł PDF; generować „Krótkie” (długie PDF-y >10 MB nie przejdą przez Dysk Google).
+- Prezentacji NIE robimy (decyzja Wojtka 2026-11-30): nie generować, nie pokazywać na portalu.
 - Mapa myśli: jedna na przedmiot (`<przedmiot>/mindmap.png`). Bez wideo.
 - Pytania do użytkownika: tylko gdy coś blokuje; zmiany zabezpieczeń (np. reguły Firebase) – po jego wyraźnej zgodzie.
 
 ## NotebookLM – technika (Claude in Chrome, notes w notebook.google.com)
-- Limit dzienny AI: gdy „almost at your AI usage limit … resets at 1:21 AM”, odkładaj audio i prezentacje, rób raporty/fiszki/quizy/infografiki.
+- Limit dzienny AI: gdy „almost at your AI usage limit … resets at 1:21 AM”, odkładaj audio, rób raporty/fiszki/quizy/infografiki.
   Kilka artefaktów można generować równolegle. Prompt do każdego: „Wyłącznie temat: <tytuł + zakres>. Nie obejmuj innych tematów.”
 - Raport: typ Dokument → „Utwórz własny”; po otwarciu konwertuj DOM `report-viewer element-list-renderer` do Markdown.
 - Fiszki/test: hook `window.fetch` po przeładowaniu strony, PRZED otwarciem artefaktu; odpowiedź batchexecute zawiera `data-app-data`
@@ -52,6 +52,5 @@ Użytkownik: Wojtek (po polsku, bez zgadywania zaimków). Commit po każdej lekc
 - Transfer plików: wstrzyknięty przycisk (blob + `<a download>`) klikany PRAWDZIWYM kliknięciem → Chrome zapisuje na Dysk Google
   w folderze `kpg-portal-pliki` (id 1Kbk3zUvp1wenJU2df5WjneO9dw-08nXC) → Drive MCP `download_file_content` (limit 10 MB/plik,
   synchronizacja do ~30 s, szukać po tytule). Infografika/audio: host `lh3.google.com` → `lh3.googleusercontent.com`, fetch → blob.
-  PDF prezentacji: ⋮ → „Pobierz dokument PDF” bez nadpisanego `window.open`.
 - Po każdym przeładowaniu strony znikają wstrzyknięte helpery (`__btn`, hook) – wstrzyknij ponownie, inaczej klik trafia w „Dodaj źródło”.
 - Współrzędne UI (okno 1536×711/756) i szczegóły są w pamięci projektu (`kpg-portal-notebooklm.md`) – czytaj przed pracą.
