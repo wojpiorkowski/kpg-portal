@@ -410,3 +410,10 @@ a.note-item small { color: var(--ink-2, #666); }
 .fb-item.done { border-left-color: var(--ok, #2e7d32); opacity: .65; }
 .fb-item p { margin: 6px 0; white-space: pre-wrap; max-width: none; }
 .fb-item footer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .88rem; }
+
+.view-toggle { align-self: flex-end; }
+.home-grid .cal-nav { margin-top: 10px; }
+.home-grid .cal-chip { cursor: default; }
+.unlock-card .google .ms-logo { border-radius: 0; place-items: initial; display: inline-block; width: 14px; height: 14px; background: linear-gradient(#f25022 0 0) 0 0/6px 6px no-repeat, linear-gradient(#7fba00 0 0) 8px 0/6px 6px no-repeat, linear-gradient(#00a4ef 0 0) 0 8px/6px 6px no-repeat, linear-gradient(#ffb900 0 0) 8px 8px/6px 6px no-repeat; vertical-align: -2px; }
+#login-ms-btn { margin-top: 10px; }
+@media (max-width: 760px) { .view-toggle { display: none; } }

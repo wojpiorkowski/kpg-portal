@@ -1,6 +1,6 @@
 // Portal KPG: logowanie Google (Firebase), odczyt zaszyfrowanych materiałów i widoki.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { mountNotes } from './notes.js';
@@ -53,25 +53,27 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
     ['#logout', '#who', '#admin-link', '#cal-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
-    $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
+    $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google lub Microsoft, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
+    $('#login-ms-btn').hidden = !!signedIn;
     $('#switch-btn').hidden = !signedIn;
   }
 
-  async function login() {
+  async function login(kind) {
     $('#unlock-error').textContent = '';
     try {
-      const provider = new GoogleAuthProvider();
+      const provider = kind === 'microsoft' ? new OAuthProvider('microsoft.com') : new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
     } catch (e) {
       if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') {
-        $('#unlock-error').textContent = 'Logowanie nie powiodło się. Spróbuj ponownie.';
+        $('#unlock-error').textContent = e?.code === 'auth/operation-not-allowed' ? 'Logowanie kontem Microsoft nie jest jeszcze włączone.' : e?.code === 'auth/account-exists-with-different-credential' ? 'Ten adres ma już konto zalogowane inną metodą – użyj tamtej metody.' : 'Logowanie nie powiodło się. Spróbuj ponownie.';
       }
     }
   }
-  $('#login-btn').onclick = login;
+  $('#login-btn').onclick = () => login();
+  $('#login-ms-btn').onclick = () => login('microsoft');
   $('#switch-btn').onclick = async () => { await signOut(auth); login(); };
   $('#logout').onclick = () => signOut(auth);
 
@@ -201,7 +203,7 @@ import { mountCalendar, mountUpcoming } from './calendar.js';
     const ref = doc(db, 'notes', emailOf(state.user), 'lessons', '_prefs');
     let prefs = store.get('calprefs', {});
     try { const d = await getDoc(ref); if (d.exists()) { prefs = { ...prefs, ...(d.data().calendar || {}) }; store.set('calprefs', prefs); } } catch (e) { /* offline: lokalne ustawienia */ }
-    return { prefs, savePrefs: async (p) => { store.set('calprefs', p); try { await setDoc(ref, { calendar: p, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } } };
+    return { prefs, savePrefs: async (p) => { prefs = { ...prefs, ...p }; store.set('calprefs', prefs); try { await setDoc(ref, { calendar: prefs, updatedAt: serverTimestamp() }); } catch (e) { /* zostaje lokalnie */ } } };
   }
   async function mountHomeCalendar() {
     const box = $('#home-cal');

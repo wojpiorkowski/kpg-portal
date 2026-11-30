@@ -135,8 +135,33 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
   const ids = [...new Set([...subjects.map((s) => s.id), ...Object.keys(schedule.extra || {})])];
   const hue = (id) => Math.round((ids.indexOf(id) * 47 + 215) % 360);
   const today = iso(new Date());
-  const state = { group: prefs.group || null };
+  const shortOf = (id) => subj[id]?.short || schedule.extra_short?.[id] || nameOf(id);
+  const state = { group: prefs.group || null, view: prefs.view === 'grid' ? 'grid' : 'list', month: null };
+  const monthList = [...new Set([...schedule.events.map((e) => e[0].slice(0, 7)), ...schedule.deadlines.map((x) => x.d.slice(0, 7))])].sort();
+  state.month = monthList.find((m) => m >= today.slice(0, 7)) || monthList[monthList.length - 1];
   const link = (id) => (subj[id] ? `<a href="#/${id}">${esc(nameOf(id))}</a>` : esc(nameOf(id)));
+
+  function gridHtml() {
+    const byDay = {};
+    schedule.events.filter((e) => !e[6] || e[6] === state.group).forEach((e) => (byDay[e[0]] ||= { ev: [], dl: [] }).ev.push(e));
+    schedule.deadlines.filter((x) => !x.grp || x.grp === state.group).forEach((x) => (byDay[x.d] ||= { ev: [], dl: [] }).dl.push(x));
+    const [y, m] = state.month.split('-').map(Number);
+    const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const dim = new Date(y, m, 0).getDate();
+    let cells = '';
+    for (let i = 0; i < Math.ceil((lead + dim) / 7) * 7; i++) {
+      const dn = i - lead + 1;
+      if (dn < 1 || dn > dim) { cells += '<div class="cal-cell off"></div>'; continue; }
+      const key = `${y}-${pad(m)}-${pad(dn)}`;
+      const day = byDay[key];
+      const chips = day ? day.ev.sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<span class="cal-chip" style="--h:${hue(e[3])}" title="${esc(nameOf(e[3]))} ${e[1]}–${e[2]} ${esc(e[5] || '')}"><b>${e[1]}</b> ${esc(shortOf(e[3]))}${e[4] === 'c' ? ' <i>ćw.</i>' : ''}</span>`).join('')
+        + day.dl.map((x) => `<span class="cal-chip dl" title="${esc(x.label)}">★ ${esc(shortOf(x.sub))}</span>`).join('') : '';
+      cells += `<div class="cal-cell${day ? ' has' : ''}${key === today ? ' today' : ''}"><span class="cal-dn">${dn}</span>${chips}</div>`;
+    }
+    const idx = monthList.indexOf(state.month);
+    return `<div class="cal-nav"><button class="ghost small" data-mv="-1"${idx <= 0 ? ' disabled' : ''}>‹</button><h3>${MONTHS[m - 1]} ${y}</h3><button class="ghost small" data-mv="1"${idx >= monthList.length - 1 ? ' disabled' : ''}>›</button></div>
+      <div class="cal-grid"><div class="cal-dow">${DOW.map((d) => `<span>${d}</span>`).join('')}</div><div class="cal-days">${cells}</div></div>`;
+  }
 
   function draw() {
     const ev = schedule.events.filter((e) => e[0] >= today && (!e[6] || e[6] === state.group));
@@ -152,12 +177,21 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
     root.innerHTML = `
       <div class="cal-controls cal-controls-home">
         <div><span class="cal-lab">Moja grupa</span><span class="segs segs-big">${seg('group', 1, 'Grupa 1')}${seg('group', 2, 'Grupa 2')}</span></div>
-        <a class="ghost small" href="#/kalendarz">Pełny kalendarz →</a>
+        <span class="segs view-toggle"><button class="seg${state.view === 'list' ? ' on' : ''}" data-view="list">Lista</button><button class="seg${state.view === 'grid' ? ' on' : ''}" data-view="grid">Siatka</button></span>
       </div>
-      ${state.group ? `<div class="home-cal"><div><h3 class="sub-title">Pozostałe zjazdy do końca semestru</h3>${dayHtml}</div><div><h3 class="sub-title">Zaliczenia</h3><ul class="dl-list">${dlHtml}</ul></div></div>` : '<p class="cal-hint">Wybierz grupę, aby zobaczyć swój plan.</p>'}`;
+      ${state.group && state.view === 'grid' && !matchMedia('(max-width: 760px)').matches ? `<div class="home-grid">${gridHtml()}</div>` : state.group ? `<div class="home-cal"><div><h3 class="sub-title">Pozostałe zjazdy do końca semestru</h3>${dayHtml}</div><div><h3 class="sub-title">Zaliczenia</h3><ul class="dl-list">${dlHtml}</ul></div></div>` : '<p class="cal-hint">Wybierz grupę, aby zobaczyć swój plan.</p>'}`;
     root.querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => {
       state.group = Number(b.dataset.group);
-      savePrefs({ group: state.group });
+      savePrefs({ group: state.group, view: state.view });
+      draw();
+    }));
+    root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+      state.view = b.dataset.view;
+      savePrefs({ group: state.group, view: state.view });
+      draw();
+    }));
+    root.querySelectorAll('[data-mv]').forEach((b) => b.addEventListener('click', () => {
+      state.month = monthList[monthList.indexOf(state.month) + Number(b.dataset.mv)];
       draw();
     }));
   }
