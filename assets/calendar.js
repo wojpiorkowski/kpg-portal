@@ -9,6 +9,16 @@ const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Da
 const GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const fmtDay = (s) => { const d = parse(s); return `${DOW_LONG[d.getDay()]}, ${d.getDate()} ${GEN[d.getMonth()]}`; };
 
+
+// Numeracja zajęć: które to z kolei zajęcia danego przedmiotu i formy (wykład/ćwiczenia) w całym semestrze, osobno dla grupy.
+function seqMap(schedule, group) {
+  const list = schedule.events.filter((e) => !e[6] || e[6] === group).sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
+  const tot = {}, cur = {}, map = new Map();
+  list.forEach((e) => { const k = e[3] + '|' + e[4]; tot[k] = (tot[k] || 0) + 1; });
+  list.forEach((e) => { const k = e[3] + '|' + e[4]; cur[k] = (cur[k] || 0) + 1; map.set(e, `${cur[k]}/${tot[k]}`); });
+  return map;
+}
+
 export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
   const subj = Object.fromEntries(subjects.map((s) => [s.id, s]));
   const shortOf = (id) => subj[id]?.short || schedule.extra_short?.[id] || nameOf(id);
@@ -19,8 +29,9 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
   const state = { group: prefs.group || null, month: null };
 
   const mine = () => {
+    const seq = seqMap(schedule, state.group);
     const ev = schedule.events.filter((e) => (!e[6] || e[6] === state.group))
-      .map((e) => ({ d: e[0], s: e[1], e: e[2], sub: e[3], type: e[4], room: e[5], note: e[8] || '' }));
+      .map((e) => ({ n: seq.get(e), d: e[0], s: e[1], e: e[2], sub: e[3], type: e[4], room: e[5], note: e[8] || '' }));
     const dl = schedule.deadlines.filter((x) => (!x.grp || x.grp === state.group));
     return { ev, dl };
   };
@@ -49,7 +60,7 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
       if (dn < 1 || dn > dim) { cells += '<div class="cal-cell off"></div>'; continue; }
       const key = `${y}-${pad(m)}-${pad(dn)}`;
       const day = byDay[key];
-      const chips = day ? day.ev.map((e) => `<a class="cal-chip" ${chipStyle(e.sub)} href="#cal-${key}" title="${esc(nameOf(e.sub))}"><b>${e.s}</b> ${esc(shortOf(e.sub))}${e.type === 'c' ? ' <i>ćw.</i>' : ''}</a>`).join('')
+      const chips = day ? day.ev.map((e) => `<a class="cal-chip" ${chipStyle(e.sub)} href="#cal-${key}" title="${esc(nameOf(e.sub))}"><b>${e.s}</b> ${esc(shortOf(e.sub))}${e.type === 'c' ? ' <i>ćw.</i>' : ''} <i>${e.n}</i></a>`).join('')
         + day.dl.map((x) => `<a class="cal-chip dl" ${chipStyle(x.sub)} href="#cal-${key}">★ ${esc(nameOf(x.sub))}</a>`).join('') : '';
       cells += `<div class="cal-cell${day ? ' has' : ''}${key === todayIso ? ' today' : ''}"><span class="cal-dn">${dn}</span>${chips}</div>`;
     }
@@ -58,7 +69,7 @@ export function mountCalendar(root, { schedule, subjects, prefs, savePrefs }) {
     const days = Object.keys(byDay).filter((k) => k.startsWith(state.month)).sort();
     const agenda = days.length ? days.map((k) => {
       const v = byDay[k];
-      const rows = v.ev.map((e) => `<li class="ag-row" ${chipStyle(e.sub)}><span class="ag-time">${e.s}–${e.e}</span><span class="ag-main">${link(e.sub)} <span class="tag">${e.type === 'c' ? 'ćwiczenia' : 'wykład'}</span>${e.note ? `<small class="ag-note">${esc(e.note)}</small>` : ''}</span><span class="ag-room">${esc(e.room || '')}</span></li>`).join('')
+      const rows = v.ev.map((e) => `<li class="ag-row" ${chipStyle(e.sub)}><span class="ag-time">${e.s}–${e.e}</span><span class="ag-main">${link(e.sub)} <span class="tag">${e.type === 'c' ? 'ćwiczenia' : 'wykład'}</span> <span class="tag nr" title="Które to zajęcia z kolei">${e.n}</span>${e.note ? `<small class="ag-note">${esc(e.note)}</small>` : ''}</span><span class="ag-room">${esc(e.room || '')}</span></li>`).join('')
         + v.dl.map((x) => `<li class="ag-row dl" ${chipStyle(x.sub)}><span class="ag-time">${x.t ? x.t : '★'}</span><span class="ag-main"><b>Zaliczenie:</b> ${link(x.sub)} <span class="tag">${esc(x.kind)}</span> – ${esc(x.label)}${x.note ? `<small class="ag-note">${esc(x.note)}</small>` : ''}</span><span class="ag-room"></span></li>`).join('');
       return `<section class="ag-day${k === todayIso ? ' today' : ''}" id="cal-${k}"><h3>${esc(fmtDay(k))}</h3><ul>${rows}</ul></section>`;
     }).join('') : '<p class="muted">Brak zajęć w tym miesiącu dla wybranych ustawień.</p>';
@@ -142,6 +153,7 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
   const link = (id) => (subj[id] ? `<a href="#/${id}">${esc(nameOf(id))}</a>` : esc(nameOf(id)));
 
   function gridHtml() {
+    const seq = seqMap(schedule, state.group);
     const byDay = {};
     schedule.events.filter((e) => !e[6] || e[6] === state.group).forEach((e) => (byDay[e[0]] ||= { ev: [], dl: [] }).ev.push(e));
     schedule.deadlines.filter((x) => !x.grp || x.grp === state.group).forEach((x) => (byDay[x.d] ||= { ev: [], dl: [] }).dl.push(x));
@@ -154,7 +166,7 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
       if (dn < 1 || dn > dim) { cells += '<div class="cal-cell off"></div>'; continue; }
       const key = `${y}-${pad(m)}-${pad(dn)}`;
       const day = byDay[key];
-      const chips = day ? day.ev.sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<span class="cal-chip" style="--h:${hue(e[3])}" title="${esc(nameOf(e[3]))} ${e[1]}–${e[2]} ${esc(e[5] || '')}"><b>${e[1]}</b> ${esc(shortOf(e[3]))}${e[4] === 'c' ? ' <i>ćw.</i>' : ''}</span>`).join('')
+      const chips = day ? day.ev.sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<span class="cal-chip" style="--h:${hue(e[3])}" title="${esc(nameOf(e[3]))} ${e[1]}–${e[2]} ${esc(e[5] || '')}"><b>${e[1]}</b> ${esc(shortOf(e[3]))}${e[4] === 'c' ? ' <i>ćw.</i>' : ''} <i>${seq.get(e)}</i></span>`).join('')
         + day.dl.map((x) => `<span class="cal-chip dl" title="${esc(x.label)}">★ ${esc(shortOf(x.sub))}</span>`).join('') : '';
       cells += `<div class="cal-cell${day ? ' has' : ''}${key === today ? ' today' : ''}"><span class="cal-dn">${dn}</span>${chips}</div>`;
     }
@@ -164,13 +176,14 @@ export function mountUpcoming(root, { schedule, subjects, prefs, savePrefs }) {
   }
 
   function draw() {
+    const seq = seqMap(schedule, state.group);
     const ev = schedule.events.filter((e) => e[0] >= today && (!e[6] || e[6] === state.group));
     const days = [...new Set(ev.map((e) => e[0]))].sort();
     const dl = schedule.deadlines.filter((x) => x.d >= today && (!x.grp || x.grp === state.group))
       .sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
     const seg = (name, val, label) => `<button class="seg${state[name] === val ? ' on' : ''}" data-${name}="${val}">${label}</button>`;
     const dayHtml = days.map((k) => {
-      const rows = ev.filter((e) => e[0] === k).sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<li class="ag-row" style="--h:${hue(e[3])}"><span class="ag-time">${e[1]}–${e[2]}</span><span class="ag-main">${link(e[3])} <span class="tag">${e[4] === 'c' ? 'ćwiczenia' : 'wykład'}</span></span><span class="ag-room">${esc(e[5] || '')}</span></li>`).join('');
+      const rows = ev.filter((e) => e[0] === k).sort((a, b) => a[1].localeCompare(b[1])).map((e) => `<li class="ag-row" style="--h:${hue(e[3])}"><span class="ag-time">${e[1]}–${e[2]}</span><span class="ag-main">${link(e[3])} <span class="tag">${e[4] === 'c' ? 'ćwiczenia' : 'wykład'}</span> <span class="tag nr" title="Które to zajęcia z kolei">${seq.get(e)}</span></span><span class="ag-room">${esc(e[5] || '')}</span></li>`).join('');
       return `<section class="ag-day${k === today ? ' today' : ''}"><h3>${esc(fmtDay(k))}</h3><ul>${rows}</ul></section>`;
     }).join('') || '<p class="muted">Brak nadchodzących zajęć.</p>';
     const dlHtml = dl.map((x) => { const d = parse(x.d); return `<li class="dl-item"><span class="dl-date">${d.getDate()}.${pad(d.getMonth() + 1)}${x.t ? `<small>${x.t}</small>` : ''}</span><div><strong>${link(x.sub)}</strong> <span class="tag">${esc(x.kind)}</span><div>${esc(x.label)}</div></div></li>`; }).join('') || '<p class="muted">Brak nadchodzących terminów zaliczeń.</p>';

@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=160c7f54';
-import { mountNotes } from './notes.js?v=160c7f54';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=160c7f54';
-import { runTour } from './tour.js?v=160c7f54';
+import { firebaseConfig } from './firebase-config.js?v=b82ebb69';
+import { mountNotes } from './notes.js?v=b82ebb69';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=b82ebb69';
+import { runTour } from './tour.js?v=b82ebb69';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
