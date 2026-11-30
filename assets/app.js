@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=5c60edee';
-import { mountNotes } from './notes.js?v=5c60edee';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=5c60edee';
-import { runTour } from './tour.js?v=5c60edee';
+import { firebaseConfig } from './firebase-config.js?v=82484e67';
+import { mountNotes } from './notes.js?v=82484e67';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=82484e67';
+import { runTour } from './tour.js?v=82484e67';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -109,13 +109,13 @@ import { runTour } from './tour.js?v=5c60edee';
     try {
       const tag = 'kpg:login:' + email;
       if (sessionStorage.getItem(tag)) { syncProgress(); return; } // jedno wpisanie na sesję karty
-      sessionStorage.setItem(tag, '1');
       await addDoc(collection(db, 'logins'), { email, name: user.displayName || '', at: serverTimestamp() });
       const ref = doc(db, 'activity', email);
       const cur = await getDoc(ref);
       await setDoc(ref, { email, name: user.displayName || '', lastLogin: serverTimestamp(), loginCount: (cur.exists() ? cur.data().loginCount || 0 : 0) + 1 }, { merge: true });
+      sessionStorage.setItem(tag, '1'); // flaga dopiero po udanym zapisie, żeby nieudane próby były ponawiane
       syncProgress();
-    } catch (e) { /* brak reguł lub offline: pomijamy */ }
+    } catch (e) { console.warn('Zapis logowania nie powiódł się', e); }
   }
   let syncTimer = null;
   function syncProgress() {
