@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=fc458be3';
-import { mountNotes } from './notes.js?v=fc458be3';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=fc458be3';
-import { runTour } from './tour.js?v=fc458be3';
+import { firebaseConfig } from './firebase-config.js?v=808fce17';
+import { mountNotes } from './notes.js?v=808fce17';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=808fce17';
+import { runTour } from './tour.js?v=808fce17';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -236,11 +236,11 @@ import { runTour } from './tour.js?v=fc458be3';
       box.innerHTML = state.catalog.subjects.filter((s) => bySubj.has(s.id)).map((s) => {
         const rows = bySubj.get(s.id).sort((a, b) => (Number(a.n) - Number(b.n)) || ((a.start || 0) - (b.start || 0)));
         const lessons = [...new Set(rows.map((r) => r.n))];
-        return `<h3 class="hl-subject">${esc(s.name)} <small>(${rows.length})</small></h3>` + lessons.map((n) => {
+        return `<details class="hl-subject" open><summary>${esc(s.name)} <small>(${rows.length})</small></summary>` + lessons.map((n) => {
           const group = rows.filter((r) => r.n === n);
           const les = group[0].lesson;
-          return `<div class="hl-lesson">Lekcja ${esc(n)}${les ? ': ' + esc(les.title) : ''}</div>` + group.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><blockquote>${esc(r.quote.length > 300 ? r.quote.slice(0, 300) + '…' : r.quote)}</blockquote></a>`).join('');
-        }).join('');
+          return `<details class="hl-lesson" open><summary>Lekcja ${esc(n)}${les ? ': ' + esc(les.title) : ''} <small>(${group.length})</small></summary>` + group.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><blockquote>${esc(r.quote)}</blockquote></a>`).join('') + '</details>';
+        }).join('') + '</details>';
       }).join('');
       box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('kpg:goto', a.dataset.goto); } catch (e) { /* nic */ } }));
     } catch (e) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie udało się wczytać podkreśleń (brak połączenia lub uprawnień).</p>'; }
