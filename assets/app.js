@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=43610273';
-import { mountNotes } from './notes.js?v=43610273';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=43610273';
-import { runTour } from './tour.js?v=43610273';
+import { firebaseConfig } from './firebase-config.js?v=fc458be3';
+import { mountNotes } from './notes.js?v=fc458be3';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=fc458be3';
+import { runTour } from './tour.js?v=fc458be3';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -53,7 +53,7 @@ import { runTour } from './tour.js?v=43610273';
     $('#unlock').hidden = false;
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
-    ['#logout', '#who', '#admin-link', '#cal-link', '#hl-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
+    ['#logout', '#who', '#admin-link', '#cal-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
     $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
@@ -98,7 +98,6 @@ import { runTour } from './tour.js?v=43610273';
     $('#logout').hidden = false;
     $('#admin-link').hidden = state.role !== 'admin';
     $('#cal-link').hidden = false;
-    $('#hl-link').hidden = false;
     $('#fb-fab').hidden = false;
     route();
     if (state.role === 'admin') countNewFeedback();
@@ -207,7 +206,6 @@ import { runTour } from './tour.js?v=43610273';
     window.scrollTo(0, 0);
     if (parts.length === 0) return renderHome();
     if (parts[0] === 'kalendarz') return renderCalendar();
-    if (parts[0] === 'podkreslenia') return renderHighlights();
     if (parts[0] === 'admin') return state.role === 'admin' ? renderAdmin() : renderHome();
     const subject = state.catalog.subjects.find((s) => s.id === parts[0]);
     if (!subject) return renderHome();
@@ -217,12 +215,11 @@ import { runTour } from './tour.js?v=43610273';
     return renderLesson(subject, lesson);
   }
 
-  // ---------- moje podkreślenia (według przedmiotów) ----------
-  async function renderHighlights() {
-    crumbs([{ label: 'Moje podkreślenia' }]);
-    document.title = 'Moje podkreślenia · Portal KPG';
-    view.innerHTML = '<section class="hero"><h1>Moje podkreślenia</h1><p>Fragmenty raportów, które zaznaczyłeś do zapamiętania i powtórki. Kliknięcie przenosi do miejsca w lekcji.</p></section><div id="hl-box" class="loading">Wczytuję podkreślenia…</div>';
-    const box = $('#hl-box'), me = emailOf(state.user);
+  // ---------- moje podkreślenia (na stronie głównej: przedmiot → lekcja → fragmenty) ----------
+  async function loadAllHighlights() {
+    const box = $('#all-hl-list');
+    if (!box) return;
+    const me = emailOf(state.user);
     try {
       const snap = await getDocs(collection(db, 'notes', me, 'lessons'));
       const bySubj = new Map();
@@ -238,7 +235,12 @@ import { runTour } from './tour.js?v=43610273';
       box.className = 'notes-list';
       box.innerHTML = state.catalog.subjects.filter((s) => bySubj.has(s.id)).map((s) => {
         const rows = bySubj.get(s.id).sort((a, b) => (Number(a.n) - Number(b.n)) || ((a.start || 0) - (b.start || 0)));
-        return `<h3 class="hl-subject">${esc(s.name)} <small>(${rows.length})</small></h3>` + rows.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><small>Lekcja ${esc(r.n)}${r.lesson ? ': ' + esc(r.lesson.title) : ''}</small><blockquote>${esc(r.quote.length > 400 ? r.quote.slice(0, 400) + '…' : r.quote)}</blockquote></a>`).join('');
+        const lessons = [...new Set(rows.map((r) => r.n))];
+        return `<h3 class="hl-subject">${esc(s.name)} <small>(${rows.length})</small></h3>` + lessons.map((n) => {
+          const group = rows.filter((r) => r.n === n);
+          const les = group[0].lesson;
+          return `<div class="hl-lesson">Lekcja ${esc(n)}${les ? ': ' + esc(les.title) : ''}</div>` + group.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><blockquote>${esc(r.quote.length > 300 ? r.quote.slice(0, 300) + '…' : r.quote)}</blockquote></a>`).join('');
+        }).join('');
       }).join('');
       box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('kpg:goto', a.dataset.goto); } catch (e) { /* nic */ } }));
     } catch (e) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie udało się wczytać podkreśleń (brak połączenia lub uprawnień).</p>'; }
@@ -298,12 +300,16 @@ import { runTour } from './tour.js?v=43610273';
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
       <div class="grid" id="subjects-grid">${cards}</div>
-      <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
+      <div class="notes-pair">
+        <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
+        <section class="block" id="all-hl"><h2 class="block-title"><span class="icon">🖍</span>Moje podkreślenia</h2><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></section>
+      </div>
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');
     $('#tour-open').onclick = () => startTour(false);
     initTour();
     loadAllNotes();
+    loadAllHighlights();
     mountHomeCalendar();
   }
 
@@ -321,7 +327,7 @@ import { runTour } from './tour.js?v=43610273';
       L({ sel: '#audio', optional: true, title: 'Podsumowanie audio', text: 'Nagranie do odsłuchania, np. w drodze. Jest przy lekcjach, do których już je przygotowano.' }),
       L({ sel: '#raport', title: 'Raport', text: 'Główna treść lekcji, czytana jak skrypt, z grafikami. Spis sekcji (po prawej na szerokim ekranie) pozwala skakać po lekcji.' }),
       L({ sel: '.mini-quiz', title: 'Mini-quizy', text: 'Pod sekcjami raportu są mini-quizy (po 2 pytania). Ich zaliczenie liczy się jako przeczytanie raportu. Rozwiń, aby odpowiedzieć.' }),
-      L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę” albo „Podkreśl”. Notatki zobaczysz na stronie głównej, a podkreślenia (zielone) w zakładce „Moje podkreślenia”, pogrupowane według przedmiotów.' }),
+      L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę” albo „Podkreśl”. Notatki zobaczysz na stronie głównej, a podkreślenia (zielone) w sekcji „Moje podkreślenia” obok notatek, pogrupowane według przedmiotów.' }),
       L({ sel: '#fiszki', title: 'Fiszki', text: 'Pytanie po jednej stronie, odpowiedź po drugiej. Klikaj kartę, aby ją odwrócić, i oznaczaj, co już umiesz („Wiem” / „Nie wiem”).' }),
       L({ sel: '#test', title: 'Test', text: 'Pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami. W pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”. Postęp lekcji to trzy równe części: raport, fiszki i test.' }),
       { route: '#/', sel: '#all-notes', title: 'Moje notatki', text: 'Wszystkie Twoje notatki z lekcji zbierają się tutaj. Kliknięcie przenosi do miejsca w raporcie.' },
