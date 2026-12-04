@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=4a1d1c7a';
-import { mountNotes } from './notes.js?v=4a1d1c7a';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=4a1d1c7a';
-import { runTour } from './tour.js?v=4a1d1c7a';
+import { firebaseConfig } from './firebase-config.js?v=43610273';
+import { mountNotes } from './notes.js?v=43610273';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=43610273';
+import { runTour } from './tour.js?v=43610273';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -53,7 +53,7 @@ import { runTour } from './tour.js?v=4a1d1c7a';
     $('#unlock').hidden = false;
     view.innerHTML = '';
     $('#crumbs').innerHTML = '';
-    ['#logout', '#who', '#admin-link', '#cal-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
+    ['#logout', '#who', '#admin-link', '#cal-link', '#hl-link', '#fb-fab'].forEach((s) => { $(s).hidden = true; });
     $('#unlock-msg').textContent = msg || 'Zaloguj się kontem Google, aby otworzyć materiały.';
     $('#unlock-error').textContent = isError ? isError : '';
     $('#login-btn').hidden = !!signedIn;
@@ -98,6 +98,7 @@ import { runTour } from './tour.js?v=4a1d1c7a';
     $('#logout').hidden = false;
     $('#admin-link').hidden = state.role !== 'admin';
     $('#cal-link').hidden = false;
+    $('#hl-link').hidden = false;
     $('#fb-fab').hidden = false;
     route();
     if (state.role === 'admin') countNewFeedback();
@@ -206,6 +207,7 @@ import { runTour } from './tour.js?v=4a1d1c7a';
     window.scrollTo(0, 0);
     if (parts.length === 0) return renderHome();
     if (parts[0] === 'kalendarz') return renderCalendar();
+    if (parts[0] === 'podkreslenia') return renderHighlights();
     if (parts[0] === 'admin') return state.role === 'admin' ? renderAdmin() : renderHome();
     const subject = state.catalog.subjects.find((s) => s.id === parts[0]);
     if (!subject) return renderHome();
@@ -213,6 +215,33 @@ import { runTour } from './tour.js?v=4a1d1c7a';
     const lesson = subject.lessons.find((l) => String(l.n) === parts[1]);
     if (!lesson || !lesson.ready) return renderSubject(subject);
     return renderLesson(subject, lesson);
+  }
+
+  // ---------- moje podkreślenia (według przedmiotów) ----------
+  async function renderHighlights() {
+    crumbs([{ label: 'Moje podkreślenia' }]);
+    document.title = 'Moje podkreślenia · Portal KPG';
+    view.innerHTML = '<section class="hero"><h1>Moje podkreślenia</h1><p>Fragmenty raportów, które zaznaczyłeś do zapamiętania i powtórki. Kliknięcie przenosi do miejsca w lekcji.</p></section><div id="hl-box" class="loading">Wczytuję podkreślenia…</div>';
+    const box = $('#hl-box'), me = emailOf(state.user);
+    try {
+      const snap = await getDocs(collection(db, 'notes', me, 'lessons'));
+      const bySubj = new Map();
+      snap.forEach((d) => {
+        if (!d.id.endsWith('_hl')) return;
+        const [sid, n] = d.id.split('_');
+        const subj = state.catalog.subjects.find((x) => x.id === sid);
+        if (!subj) return;
+        const lesson = subj.lessons.find((l) => String(l.n) === n);
+        (d.data().items || []).forEach((it) => { if (!bySubj.has(sid)) bySubj.set(sid, []); bySubj.get(sid).push({ sid, n, lesson, ...it }); });
+      });
+      if (!bySubj.size) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie masz jeszcze podkreśleń. Zaznacz fragment raportu w lekcji i kliknij „Podkreśl”.</p>'; return; }
+      box.className = 'notes-list';
+      box.innerHTML = state.catalog.subjects.filter((s) => bySubj.has(s.id)).map((s) => {
+        const rows = bySubj.get(s.id).sort((a, b) => (Number(a.n) - Number(b.n)) || ((a.start || 0) - (b.start || 0)));
+        return `<h3 class="hl-subject">${esc(s.name)} <small>(${rows.length})</small></h3>` + rows.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><small>Lekcja ${esc(r.n)}${r.lesson ? ': ' + esc(r.lesson.title) : ''}</small><blockquote>${esc(r.quote.length > 400 ? r.quote.slice(0, 400) + '…' : r.quote)}</blockquote></a>`).join('');
+      }).join('');
+      box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('kpg:goto', a.dataset.goto); } catch (e) { /* nic */ } }));
+    } catch (e) { box.className = ''; box.innerHTML = '<p class="note-hint">Nie udało się wczytać podkreśleń (brak połączenia lub uprawnień).</p>'; }
   }
 
   // ---------- kalendarz zajęć ----------
@@ -292,7 +321,7 @@ import { runTour } from './tour.js?v=4a1d1c7a';
       L({ sel: '#audio', optional: true, title: 'Podsumowanie audio', text: 'Nagranie do odsłuchania, np. w drodze. Jest przy lekcjach, do których już je przygotowano.' }),
       L({ sel: '#raport', title: 'Raport', text: 'Główna treść lekcji, czytana jak skrypt, z grafikami. Spis sekcji (po prawej na szerokim ekranie) pozwala skakać po lekcji.' }),
       L({ sel: '.mini-quiz', title: 'Mini-quizy', text: 'Pod sekcjami raportu są mini-quizy (po 2 pytania). Ich zaliczenie liczy się jako przeczytanie raportu. Rozwiń, aby odpowiedzieć.' }),
-      L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę”. Fragment zostanie podświetlony, a notatki zapiszą się na Twoim koncie i zobaczysz je na stronie głównej.' }),
+      L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę” albo „Podkreśl”. Notatki zobaczysz na stronie głównej, a podkreślenia (zielone) w zakładce „Moje podkreślenia”, pogrupowane według przedmiotów.' }),
       L({ sel: '#fiszki', title: 'Fiszki', text: 'Pytanie po jednej stronie, odpowiedź po drugiej. Klikaj kartę, aby ją odwrócić, i oznaczaj, co już umiesz („Wiem” / „Nie wiem”).' }),
       L({ sel: '#test', title: 'Test', text: 'Pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami. W pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”. Postęp lekcji to trzy równe części: raport, fiszki i test.' }),
       { route: '#/', sel: '#all-notes', title: 'Moje notatki', text: 'Wszystkie Twoje notatki z lekcji zbierają się tutaj. Kliknięcie przenosi do miejsca w raporcie.' },
@@ -333,7 +362,7 @@ import { runTour } from './tour.js?v=4a1d1c7a';
       const snap = await getDocs(collection(db, 'notes', me, 'lessons'));
       const rows = [];
       snap.forEach((d) => {
-        if (d.id.endsWith('_progress') || d.id.startsWith('_')) return;
+        if (d.id.endsWith('_progress') || d.id.endsWith('_hl') || d.id.startsWith('_')) return;
         const [sid, n] = d.id.split('_');
         const subj = state.catalog.subjects.find((x) => x.id === sid);
         const lesson = subj?.lessons.find((l) => String(l.n) === n);
@@ -449,8 +478,17 @@ import { runTour } from './tour.js?v=4a1d1c7a';
       const ref = () => doc(db, 'notes', me, 'lessons', nid);
       let gotoId = null;
       try { gotoId = sessionStorage.getItem('kpg:goto'); sessionStorage.removeItem('kpg:goto'); } catch (e) { /* nic */ }
+      const href = () => doc(db, 'notes', me, 'lessons', nid + '_hl');
       mountNotes(reportEl, {
         goto: gotoId,
+        async loadHl() {
+          try { const d = await getDoc(href()); if (d.exists()) { const items = d.data().items || []; store.set('hl:' + nid, items); return items; } return store.get('hl:' + nid, []); }
+          catch (e) { return store.get('hl:' + nid, []); }
+        },
+        async saveHl(items) {
+          store.set('hl:' + nid, items);
+          await setDoc(href(), { items, updatedAt: serverTimestamp() });
+        },
         async load() {
           try { const d = await getDoc(ref()); if (d.exists()) { const items = d.data().items || []; store.set('notes:' + nid, items); return items; } return store.get('notes:' + nid, []); }
           catch (e) { return store.get('notes:' + nid, []); }
