@@ -303,6 +303,11 @@ audio { width: 100%; margin-top: 4px; }
 /* notatki do raportu */
 mark.note-mark { background: color-mix(in srgb, #f5c542 45%, transparent); color: inherit; border-radius: 3px; cursor: pointer; padding: 0 1px; }
 mark.note-mark.flash { outline: 2px solid #f5a300; }
+mark.hl-mark { background: color-mix(in srgb, #5fd47a 42%, transparent); color: inherit; border-radius: 3px; cursor: pointer; padding: 0 1px; }
+mark.hl-mark.flash { outline: 2px solid #2fa84f; }
+.hl-subject { margin: 18px 0 6px; font-size: 1.05rem; }
+.hl-item { border-left-color: #5fd47a; background: color-mix(in srgb, #5fd47a 12%, transparent); }
+.hl-item blockquote { font-size: .92rem; color: inherit; }
 .note-pop { position: fixed; z-index: 50; background: var(--card, #fff); color: var(--ink, #222); border: 1px solid var(--line, #ccc); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 10px; max-width: min(360px, calc(100vw - 16px)); }
 .note-pop[hidden] { display: none; }
 .note-pop textarea { width: 100%; box-sizing: border-box; margin: 6px 0; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: var(--bg, #fff); color: inherit; resize: vertical; min-width: 260px; }

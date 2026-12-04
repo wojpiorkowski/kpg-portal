@@ -28,7 +28,7 @@ function offsetOf(root, container, offset) {
   return last ? last.start + last.node.nodeValue.length : null;
 }
 
-function wrapRange(root, start, end, id) {
+function wrapRange(root, start, end, id, cls = 'note-mark') {
   const { nodes } = textNodes(root);
   nodes.forEach(({ node, start: s }) => {
     const e = s + node.nodeValue.length;
@@ -39,7 +39,7 @@ function wrapRange(root, start, end, id) {
     if (a > 0) target = target.splitText(a);
     if (!target.nodeValue.trim()) return;
     const m = document.createElement('mark');
-    m.className = 'note-mark'; m.dataset.nid = id;
+    m.className = cls; m.dataset.nid = id;
     target.parentNode.insertBefore(m, target);
     m.appendChild(target);
   });
@@ -55,8 +55,9 @@ function locate(text, n) {
   return best;
 }
 
-export function mountNotes(root, { load, save, goto }) {
+export function mountNotes(root, { load, save, goto, loadHl, saveHl }) {
   let notes = [];
+  let hls = [];
   let pop = null;
 
   const bar = document.createElement('div');
@@ -64,13 +65,15 @@ export function mountNotes(root, { load, save, goto }) {
   document.body.appendChild(bar);
 
   const clearMarks = () => {
-    root.querySelectorAll('mark.note-mark').forEach((m) => { const p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); m.remove(); p.normalize(); });
+    root.querySelectorAll('mark.note-mark, mark.hl-mark').forEach((m) => { const p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); m.remove(); p.normalize(); });
   };
   const paint = () => {
     clearMarks();
     const { text } = textNodes(root);
+    hls.forEach((n) => { const s = locate(text, n); if (s >= 0) { n.start = s; wrapRange(root, s, s + n.quote.length, n.id, 'hl-mark'); } else n.lost = true; });
     notes.forEach((n) => { const s = locate(text, n); if (s >= 0) { n.start = s; wrapRange(root, s, s + n.quote.length, n.id); } else n.lost = true; });
   };
+  const persistHl = async () => { try { await saveHl(hls.map(({ lost, ...n }) => n)); } catch (e) { console.warn('podkreślenia:', e); } };
   const persist = async () => { try { await save(notes.map(({ lost, ...n }) => n)); } catch (e) { console.warn('notatki:', e); } };
   const hide = () => { bar.hidden = true; pop = null; };
 
@@ -82,11 +85,11 @@ export function mountNotes(root, { load, save, goto }) {
     bar.style.left = x + 'px'; bar.style.top = y + 'px';
   };
 
-  function editor(note, rect, isNew) {
+  function editor(note, rect, isNew, hlId) {
     pop = note.id;
     bar.innerHTML = `<div class="np-quote">${esc(note.quote.length > 140 ? note.quote.slice(0, 140) + '…' : note.quote)}</div>
       <textarea placeholder="Twoja notatka…" rows="3">${esc(note.note || '')}</textarea>
-      <div class="np-actions"><button class="primary small" data-save>Zapisz</button><button class="ghost small" data-cancel>Anuluj</button>${isNew ? '' : '<button class="ghost small danger" data-del>Usuń</button>'}</div>`;
+      <div class="np-actions"><button class="primary small" data-save>Zapisz</button><button class="ghost small" data-cancel>Anuluj</button>${isNew ? '' : '<button class="ghost small danger" data-del>Usuń</button>'}${hlId ? '<button class="ghost small" data-unhl>Usuń podkreślenie</button>' : ''}</div>`;
     place(rect);
     const ta = bar.querySelector('textarea'); ta.focus();
     bar.querySelector('[data-cancel]').onclick = hide;
@@ -95,6 +98,8 @@ export function mountNotes(root, { load, save, goto }) {
       if (isNew) notes.push(note);
       hide(); paint(); persist(); renderList();
     };
+    const u = bar.querySelector('[data-unhl]');
+    if (u) u.onclick = () => { hls = hls.filter((n) => n.id !== hlId); hide(); paint(); persistHl(); };
     const d = bar.querySelector('[data-del]');
     if (d) d.onclick = () => { notes = notes.filter((n) => n.id !== note.id); hide(); paint(); persist(); renderList(); };
   }
@@ -107,9 +112,14 @@ export function mountNotes(root, { load, save, goto }) {
     if (!quote.trim()) return;
     const note = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), quote, prefix: text.slice(Math.max(0, s - 30), s), start: s, note: '', at: Date.now() };
     const rect = range.getBoundingClientRect();
-    bar.innerHTML = '<button class="primary small" data-add>✎ Dodaj notatkę</button>';
+    bar.innerHTML = '<button class="primary small" data-add>✎ Dodaj notatkę</button>' + (saveHl ? ' <button class="ghost small" data-hl>🖍 Podkreśl</button>' : '');
     place(rect);
     bar.querySelector('[data-add]').onclick = () => editor(note, rect, true);
+    const hb = bar.querySelector('[data-hl]');
+    if (hb) hb.onclick = () => {
+      hls.push({ id: 'h' + note.id.slice(1), quote: note.quote, prefix: note.prefix, start: note.start, at: note.at });
+      getSelection().removeAllRanges(); hide(); paint(); persistHl();
+    };
   }
 
   const onSel = () => {
@@ -123,13 +133,22 @@ export function mountNotes(root, { load, save, goto }) {
   root.addEventListener('mouseup', () => setTimeout(onSel, 10));
   root.addEventListener('touchend', () => setTimeout(onSel, 300));
   document.addEventListener('selectionchange', () => { if (!pop && getSelection()?.isCollapsed) hide(); });
-  document.addEventListener('mousedown', (e) => { if (!bar.hidden && !bar.contains(e.target) && !e.target.closest('mark.note-mark')) hide(); });
+  document.addEventListener('mousedown', (e) => { if (!bar.hidden && !bar.contains(e.target) && !e.target.closest('mark.note-mark, mark.hl-mark')) hide(); });
 
   root.addEventListener('click', (e) => {
-    const m = e.target.closest('mark.note-mark');
+    const m = e.target.closest('mark.note-mark, mark.hl-mark');
     if (!m || !getSelection().isCollapsed) return;
-    const n = notes.find((x) => x.id === m.dataset.nid);
-    if (n) editor(n, m.getBoundingClientRect(), false);
+    const h = e.target.closest('mark.hl-mark');
+    if (m.classList.contains('note-mark')) {
+      const n = notes.find((x) => x.id === m.dataset.nid);
+      if (n) editor(n, m.getBoundingClientRect(), false, h?.dataset.nid);
+      return;
+    }
+    const id = m.dataset.nid, rect = m.getBoundingClientRect();
+    pop = id;
+    bar.innerHTML = '<button class="ghost small danger" data-unhl>Usuń podkreślenie</button>';
+    place(rect);
+    bar.querySelector('[data-unhl]').onclick = () => { hls = hls.filter((x) => x.id !== id); hide(); paint(); persistHl(); };
   });
 
   // lista notatek pod raportem
@@ -137,7 +156,7 @@ export function mountNotes(root, { load, save, goto }) {
   list.className = 'notes-list';
   root.parentNode.insertBefore(list, root.nextSibling);
   function renderList() {
-    if (!notes.length) { list.innerHTML = '<p class="note-hint">Zaznacz fragment raportu, aby dodać własną notatkę. Notatki są widoczne tylko dla Ciebie.</p>'; return; }
+    if (!notes.length) { list.innerHTML = '<p class="note-hint">Zaznacz fragment raportu, aby dodać własną notatkę lub go podkreślić. Notatki są widoczne tylko dla Ciebie.</p>'; return; }
     list.innerHTML = '<h3>Moje notatki</h3>' + notes.map((n) => `<div class="note-item" data-nid="${n.id}"><blockquote>${esc(n.quote.length > 200 ? n.quote.slice(0, 200) + '…' : n.quote)}</blockquote>${n.note ? `<p>${esc(n.note)}</p>` : ''}</div>`).join('');
     list.querySelectorAll('.note-item').forEach((el) => {
       el.onclick = () => { const m = root.querySelector(`mark[data-nid="${el.dataset.nid}"]`); if (m) { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1400); } };
@@ -145,7 +164,7 @@ export function mountNotes(root, { load, save, goto }) {
   }
 
   renderList();
-  Promise.resolve(load()).then((n) => { notes = Array.isArray(n) ? n : []; paint(); renderList();
+  Promise.resolve(loadHl ? loadHl() : []).catch(() => []).then((h) => { hls = Array.isArray(h) ? h : []; }).then(() => load()).then((n) => { notes = Array.isArray(n) ? n : []; paint(); renderList();
     if (goto) { const m = root.querySelector(`mark[data-nid="${goto}"]`); if (m) setTimeout(() => { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1800); }, 400); }
   }).catch(() => {});
 }
