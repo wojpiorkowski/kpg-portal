@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=808fce17';
-import { mountNotes } from './notes.js?v=808fce17';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=808fce17';
-import { runTour } from './tour.js?v=808fce17';
+import { firebaseConfig } from './firebase-config.js?v=8a6b534c';
+import { mountNotes } from './notes.js?v=8a6b534c';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=8a6b534c';
+import { runTour } from './tour.js?v=8a6b534c';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -648,7 +648,7 @@ import { runTour } from './tour.js?v=808fce17';
       el.innerHTML = `<p class="quiz-note"><strong>Uwaga:</strong> pytania są wielokrotnego wyboru – poprawnych odpowiedzi może być jedna lub kilka. Zaznacz wybrane odpowiedzi i kliknij „Sprawdź”.</p>` + quiz.map((q, qi) => `
         <div class="q" data-q="${qi}">
           <p class="q-text"><span class="qn">${qi + 1}.</span>${esc(q.question)}</p>
-          <p class="q-meta">${nCorrect(q) > 1 ? `Zaznacz wszystkie poprawne odpowiedzi (${nCorrect(q)})` : 'Zaznacz poprawną odpowiedź'}</p>
+          <p class="q-meta">${nCorrect(q) > 1 ? 'Zaznacz wszystkie poprawne odpowiedzi' : 'Zaznacz poprawną odpowiedź'}</p>
           <div class="opts">${q.answerOptions.map((o, oi) => `<button class="opt" data-o="${oi}" aria-pressed="false">${esc(o.text)}</button>`).join('')}</div>
           <div class="q-actions"><button class="small" data-check disabled>Sprawdź</button>
           ${q.hint ? `<button class="ghost small hint-btn" data-hint>Podpowiedź</button>` : ''}</div>
