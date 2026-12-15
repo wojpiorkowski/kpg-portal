@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=7ae9ff14';
-import { mountNotes } from './notes.js?v=7ae9ff14';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=7ae9ff14';
-import { runTour } from './tour.js?v=7ae9ff14';
+import { firebaseConfig } from './firebase-config.js?v=72543d0f';
+import { mountNotes } from './notes.js?v=72543d0f';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=72543d0f';
+import { runTour } from './tour.js?v=72543d0f';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -94,6 +94,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
     } catch (e) {
       return showLogin(`Konto ${email} nie ma dostępu do portalu. Poproś administratora o dodanie.`, '', true);
     }
+    await loadCompleted();
     $('#who').textContent = email; $('#who').hidden = false;
     $('#logout').hidden = false;
     $('#admin-link').hidden = state.role !== 'admin';
@@ -126,7 +127,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
         const progress = {};
         state.catalog.subjects.forEach((sc) => sc.lessons.filter((l) => l.ready).forEach((l) => {
           const st = lessonStats(sc.id, l.n);
-          if (st.pct > 0 || st.q) progress[`${sc.id}_${l.n}`] = { pct: st.pct, mp: st.mp, mt: st.mt, fc: st.fc, fct: st.fct, score: st.q ? st.q.score : null, total: st.q ? st.q.total : null };
+          if (st.completed || st.activity > 0 || st.q) progress[`${sc.id}_${l.n}`] = { pct: st.pct, activity: st.activity, mp: st.mp, mt: st.mt, fc: st.fc, fct: st.fct, score: st.q ? st.q.score : null, total: st.q ? st.q.total : null };
         }));
         if (!Object.keys(progress).length) return;
         await setDoc(doc(db, 'activity', emailOf(state.user)), { email: emailOf(state.user), progress, progressAt: serverTimestamp() }, { merge: true });
@@ -182,7 +183,24 @@ import { runTour } from './tour.js?v=7ae9ff14';
     $('#crumbs').innerHTML = parts.map((p) => (p.href ? `<a href="${p.href}">${esc(p.label)}</a>` : `<span>${esc(p.label)}</span>`)).join('<span class="sep">/</span>');
   }
   function lessonProgress(sid, n) { return store.get(`done:${sid}:${n}`, null); }
-  // Postęp w lekcji: raport przeczytany + fiszki opanowane + test (każdy po 1/3)
+  // Ukończone lekcje: mapa {`${przedmiot}_${n}`: znacznik czasu}; kopia lokalna + Firestore notes/{email}/lessons/_completed (między urządzeniami)
+  const completedMap = () => store.get('completed', {});
+  const isCompleted = (sid, n) => !!completedMap()[`${sid}_${n}`];
+  const completedRef = () => doc(db, 'notes', emailOf(state.user), 'lessons', '_completed');
+  async function loadCompleted() {
+    try {
+      const d = await getDoc(completedRef());
+      store.set('completed', d.exists() ? (d.data().map || {}) : {});
+    } catch (e) { /* offline: zostaje kopia lokalna */ }
+  }
+  async function setCompleted(sid, n, on) {
+    const m = { ...completedMap() };
+    if (on) m[`${sid}_${n}`] = Date.now(); else delete m[`${sid}_${n}`];
+    store.set('completed', m);
+    syncProgress();
+    try { await setDoc(completedRef(), { map: m, updatedAt: serverTimestamp() }); return true; } catch (e) { return false; }
+  }
+  // Wskaźniki w lekcji: raport (mini-quizy), fiszki, test – informacyjnie, bez wpływu na ukończenie
   function lessonStats(sid, n) {
     const mt = store.get(`minit:${sid}:${n}`, 0);
     const mp = Object.keys(store.get(`mini:${sid}:${n}`, {})).length;
@@ -192,7 +210,9 @@ import { runTour } from './tour.js?v=7ae9ff14';
     const fct = store.get(`fct:${sid}:${n}`, 0);
     const q = lessonProgress(sid, n);
     const parts = [readFrac, fct ? Math.min(1, fc / fct) : 0, q ? q.score / q.total : 0];
-    return { read, mp, mt, fc, fct, q, pct: Math.round((parts[0] + parts[1] + parts[2]) / 3 * 100) };
+    const completed = isCompleted(sid, n);
+    // Ukończenie lekcji = ręczne oznaczenie przez użytkownika (nie każdy korzysta z fiszek czy testu); reszta to tylko wskaźniki pomocnicze.
+    return { read, mp, mt, fc, fct, q, completed, pct: completed ? 100 : 0, activity: Math.round((parts[0] + parts[1] + parts[2]) / 3 * 100) };
   }
   function subjectPct(sc) {
     const total = sc.lessons.length || 10;
@@ -281,7 +301,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
     document.title = 'Portal KPG';
     const cards = state.catalog.subjects.map((s) => {
       const ready = s.lessons.filter((l) => l.ready).length;
-      const done = s.lessons.filter((l) => lessonStats(s.id, l.n).pct >= 100).length;
+      const done = s.lessons.filter((l) => lessonStats(s.id, l.n).completed).length;
       const total = s.lessons.length || 10;
       const pct = subjectPct(s);
       if (!ready) {
@@ -329,7 +349,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
       L({ sel: '.mini-quiz', title: 'Mini-quizy', text: 'Pod sekcjami raportu są mini-quizy (po 2 pytania). Ich zaliczenie liczy się jako przeczytanie raportu. Rozwiń, aby odpowiedzieć.' }),
       L({ sel: '.report', title: 'Notatki', text: 'Zaznacz dowolny fragment raportu i kliknij „Dodaj notatkę” albo „Podkreśl”. Notatki zobaczysz na stronie głównej, a podkreślenia (zielone) w sekcji „Moje podkreślenia” obok notatek, pogrupowane według przedmiotów.' }),
       L({ sel: '#fiszki', title: 'Fiszki', text: 'Pytanie po jednej stronie, odpowiedź po drugiej. Klikaj kartę, aby ją odwrócić, i oznaczaj, co już umiesz („Wiem” / „Nie wiem”).' }),
-      L({ sel: '#test', title: 'Test', text: 'Pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami. W pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”. Postęp lekcji to trzy równe części: raport, fiszki i test.' }),
+      L({ sel: '#test', title: 'Test', text: 'Pytania jedno- i wielokrotnego wyboru z podpowiedziami i wyjaśnieniami. W pytaniach wielokrotnych zaznacz kilka odpowiedzi i kliknij „Sprawdź”. Fiszki i test są dla Ciebie – postęp przedmiotu liczy się z lekcji, które oznaczysz jako ukończone (przycisk na samym dole lekcji).' }),
       { route: '#/', sel: '#all-notes', title: 'Moje notatki', text: 'Wszystkie Twoje notatki z lekcji zbierają się tutaj. Kliknięcie przenosi do miejsca w raporcie.' },
       { route: '#/', sel: '#fb-fab', title: 'Zgłoś uwagę', text: 'Zauważyłeś błąd w treści lub terminie, albo masz pomysł? Ten przycisk jest na każdej stronie i trafia prosto do administratora.' },
       { route: '#/', title: 'To wszystko!', text: 'Do tego przewodnika wrócisz w każdej chwili przyciskiem „Jak korzystać z portalu” pod nagłówkiem strony głównej. Miłej nauki!' },
@@ -390,10 +410,9 @@ import { runTour } from './tour.js?v=7ae9ff14';
     document.title = s.name + ' · Portal KPG';
     const items = s.lessons.map((l) => {
       const st = lessonStats(s.id, l.n);
-      const done = st.pct >= 100;
+      const done = st.completed;
       const chips = l.ready ? `<span class="tag ${st.read ? 'ok' : ''}">raport ${st.mt ? st.mp + '/' + st.mt : (st.read ? '✓' : '–')}</span><span class="tag ${st.fct && st.fc >= st.fct ? 'ok' : ''}">fiszki ${st.fct ? st.fc + '/' + st.fct : '–'}</span><span class="tag ${st.q ? 'ok' : ''}">test ${st.q ? st.q.score + '/' + st.q.total : '–'}</span>` : '';
-      const bar = l.ready ? `<div class="progress thin"><span style="width:${st.pct}%"></span></div>` : '';
-      const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${l.ready ? '' : '<span class="tag">wkrótce</span>'}</h3><p>${esc(l.scope || '')}</p>${l.ready ? `<div class="chips">${chips}</div>${bar}` : ''}</div>`;
+      const inner = `<span class="num">${l.n}</span><div><h3>${esc(l.title)}${done ? '<span class="tag ok">ukończona ✓</span>' : ''}${l.ready ? '' : '<span class="tag">wkrótce</span>'}</h3><p>${esc(l.scope || '')}</p>${l.ready ? `<div class="chips">${chips}</div>` : ''}</div>`;
       return `<li class="lesson-item ${done ? 'done' : ''}">${l.ready ? `<a href="#/${s.id}/${l.n}">${inner}</a>` : `<div class="locked">${inner}</div>`}</li>`;
     }).join('');
     const credit = (s.credit && s.credit.length) ? `<section class="block credit"><h2 class="block-title"><span class="icon">✓</span>Warunki zaliczenia</h2><div class="credit-grid">${s.credit.map((c) => `<div class="credit-card"><h3>${esc(c.form)}<span class="tag">${esc(c.who)}</span></h3><p class="credit-how">${esc(c.how)}</p><p><strong>Termin:</strong> ${esc(c.when)}</p>${c.extra ? `<p class="credit-extra">${esc(c.extra)}</p>` : ''}${c.list && c.list.length ? `<ol class="credit-list">${c.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>`).join('')}</div></section>` : '';
@@ -461,6 +480,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
           ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article><div id="read-end" class="read-end"></div></section>` : ''}
           ${data.flashcards?.length ? `<section class="block" id="fiszki"><h2 class="block-title"><span class="icon">⇄</span>Fiszki</h2><div id="fc-slot"></div></section>` : ''}
           ${data.quiz?.length ? `<section class="block" id="test"><h2 class="block-title"><span class="icon">✓</span>Test sprawdzający</h2><div id="quiz-slot"></div></section>` : ''}
+          <section class="complete-box" id="complete-box"></section>
           <nav class="lesson-nav">
             ${prev ? `<a href="#/${s.id}/${prev.n}"><small>← Lekcja ${prev.n}</small>${esc(prev.title)}</a>` : '<span></span>'}
             ${next ? `<a class="next" href="#/${s.id}/${next.n}"><small>Lekcja ${next.n} →</small>${esc(next.title)}</a>` : `<a class="next" href="#/${s.id}"><small>Koniec →</small>Wszystkie lekcje</a>`}
@@ -471,6 +491,27 @@ import { runTour } from './tour.js?v=7ae9ff14';
     view.querySelectorAll('[data-go]').forEach((a) => {
       a.onclick = () => document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: 'smooth' });
     });
+
+    const box = $('#complete-box');
+    const drawComplete = () => {
+      const done = isCompleted(s.id, l.n);
+      box.className = 'complete-box' + (done ? ' is-done' : '');
+      const label = done ? 'Lekcja ukończona ✓' : 'Oznacz lekcję jako ukończoną' + (next ? ' i przejdź do następnej' : '');
+      box.innerHTML = `<button class="primary complete-btn" data-complete>${label}</button>`
+        + (done ? `<button class="ghost small" data-uncomplete>Cofnij oznaczenie</button>${next ? `<a class="ghost small" href="#/${s.id}/${next.n}">Następna lekcja →</a>` : ''}` : '')
+        + '<span class="complete-msg muted" role="status"></span>';
+      const msg = $('.complete-msg', box);
+      $('[data-complete]', box).onclick = async () => {
+        if (done) { if (next) location.hash = `#/${s.id}/${next.n}`; return; }
+        const ok = await setCompleted(s.id, l.n, true);
+        if (next) { location.hash = `#/${s.id}/${next.n}`; return; }
+        drawComplete();
+        if (!ok) $('.complete-msg', box).textContent = 'Zapisano na tym urządzeniu; synchronizacja nie powiodła się.';
+      };
+      const un = $('[data-uncomplete]', box);
+      if (un) un.onclick = async () => { await setCompleted(s.id, l.n, false); drawComplete(); };
+    };
+    drawComplete();
 
     const endEl = $('#read-end');
     if (endEl && 'IntersectionObserver' in window) {
@@ -774,7 +815,7 @@ import { runTour } from './tour.js?v=7ae9ff14';
           const pr = a.progress || {};
           const sum = Object.values(pr).reduce((x, p) => x + (p.pct || 0), 0);
           const pct = Math.round(sum / totalReady);
-          const det = Object.entries(pr).sort().map(([k, p]) => `<li>${esc(lessons[k] || k)}: ${p.pct}% <small class="muted">(mini-quizy ${p.mp}/${p.mt || 0}, fiszki ${p.fc}/${p.fct || 0}, test ${p.score == null ? '–' : p.score + '/' + p.total})</small></li>`).join('');
+          const det = Object.entries(pr).sort().map(([k, p]) => `<li>${esc(lessons[k] || k)}: ${p.pct >= 100 ? 'ukończona' : 'w toku'} <small class="muted">(mini-quizy ${p.mp}/${p.mt || 0}, fiszki ${p.fc}/${p.fct || 0}, test ${p.score == null ? '–' : p.score + '/' + p.total})</small></li>`).join('');
           return `<tr><td class="email">${esc(a.name || '')} <small class="muted">${esc(a.email)}</small></td><td>${fmt(a.lastLogin)}</td><td>${a.loginCount || 0}</td>
             <td><div class="progress thin"><span style="width:${pct}%"></span></div><small>${pct}%</small></td>
             <td>${det ? `<details><summary>Lekcje (${Object.keys(pr).length})</summary><ul class="act-det">${det}</ul></details>` : '<span class="muted">brak</span>'}</td></tr>`;
