@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=72543d0f';
-import { mountNotes } from './notes.js?v=72543d0f';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=72543d0f';
-import { runTour } from './tour.js?v=72543d0f';
+import { firebaseConfig } from './firebase-config.js?v=4b84f22a';
+import { mountNotes } from './notes.js?v=4b84f22a';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=4b84f22a';
+import { runTour } from './tour.js?v=4b84f22a';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -185,7 +185,8 @@ import { runTour } from './tour.js?v=72543d0f';
   function lessonProgress(sid, n) { return store.get(`done:${sid}:${n}`, null); }
   // Ukończone lekcje: mapa {`${przedmiot}_${n}`: znacznik czasu}; kopia lokalna + Firestore notes/{email}/lessons/_completed (między urządzeniami)
   const completedMap = () => store.get('completed', {});
-  const isCompleted = (sid, n) => !!completedMap()[`${sid}_${n}`];
+  // Brak wpisu = stary postęp: lekcja z podejściem do testu liczy się jako ukończona; wpis 0 = ręcznie cofnięte
+  const isCompleted = (sid, n) => { const v = completedMap()[`${sid}_${n}`]; return v === undefined ? !!lessonProgress(sid, n) : !!v; };
   const completedRef = () => doc(db, 'notes', emailOf(state.user), 'lessons', '_completed');
   async function loadCompleted() {
     try {
@@ -195,7 +196,7 @@ import { runTour } from './tour.js?v=72543d0f';
   }
   async function setCompleted(sid, n, on) {
     const m = { ...completedMap() };
-    if (on) m[`${sid}_${n}`] = Date.now(); else delete m[`${sid}_${n}`];
+    m[`${sid}_${n}`] = on ? Date.now() : 0;
     store.set('completed', m);
     syncProgress();
     try { await setDoc(completedRef(), { map: m, updatedAt: serverTimestamp() }); return true; } catch (e) { return false; }
