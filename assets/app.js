@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=4b84f22a';
-import { mountNotes } from './notes.js?v=4b84f22a';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=4b84f22a';
-import { runTour } from './tour.js?v=4b84f22a';
+import { firebaseConfig } from './firebase-config.js?v=3a205ed9';
+import { mountNotes } from './notes.js?v=3a205ed9';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=3a205ed9';
+import { runTour } from './tour.js?v=3a205ed9';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -684,7 +684,9 @@ import { runTour } from './tour.js?v=4b84f22a';
   function mountQuiz(el, quiz, sid, n) {
     // answers[qi] = null (niesprawdzone) albo tablica zaznaczonych indeksów po sprawdzeniu
     let answers, picks;
-    const reset = () => { answers = new Array(quiz.length).fill(null); picks = quiz.map(() => new Set()); };
+    // kolejność opcji jest mieszana przy każdym otwarciu i „Zacznij od nowa” (isCorrect/rationale zostają przy opcji)
+    const shuf = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+    const reset = () => { quiz = quiz.map((q) => ({ ...q, answerOptions: shuf(q.answerOptions) })); answers = new Array(quiz.length).fill(null); picks = quiz.map(() => new Set()); };
     const nCorrect = (q) => q.answerOptions.filter((o) => o.isCorrect).length;
     const render = () => {
       el.innerHTML = `<p class="quiz-note"><strong>Uwaga:</strong> pytania są wielokrotnego wyboru – poprawnych odpowiedzi może być jedna lub kilka. Zaznacz wybrane odpowiedzi i kliknij „Sprawdź”.</p>` + quiz.map((q, qi) => `
