@@ -2,11 +2,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=a4e4076e';
-import { mountNotes } from './notes.js?v=a4e4076e';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=a4e4076e';
-import { runTour } from './tour.js?v=a4e4076e';
-import { mountExam, mountCheatsheet } from './exam.js?v=a4e4076e';
+import { firebaseConfig } from './firebase-config.js?v=2d39ef7f';
+import { mountNotes } from './notes.js?v=2d39ef7f';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=2d39ef7f';
+import { runTour } from './tour.js?v=2d39ef7f';
+import { mountExam, mountCheatsheet } from './exam.js?v=2d39ef7f';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -440,9 +440,9 @@ import { mountExam, mountCheatsheet } from './exam.js?v=a4e4076e';
         ${s.info ? `<p>${esc(s.info)}</p>` : ''}
         <div class="subject-progress"><div class="progress"><span style="width:${subjectPct(s)}%"></span></div><span class="muted">Postęp w przedmiocie: ${subjectPct(s)}%</span></div>
       </section>
-      ${s.lessons.some((l) => l.ready) ? `<div class="study-tools"><a class="study-tool" href="#/${s.id}/egzamin"><strong>Egzamin próbny</strong><span>Losowe pytania z całego przedmiotu, limit czasu i wynik na koniec</span></a><a class="study-tool" href="#/${s.id}/sciaga"><strong>Ściąga przed egzaminem</strong><span>Pojęcia, przepisy, terminy i pułapki z testów na kilku stronach</span></a></div>` : ''}
       ${credit}
-      <ol class="lesson-list">${items}</ol>`;
+      <ol class="lesson-list">${items}</ol>
+      ${s.lessons.some((l) => l.ready) ? `<div class="study-tools"><a class="study-tool" href="#/${s.id}/egzamin"><strong>Egzamin próbny</strong><span>Losowe pytania z całego przedmiotu, limit czasu i wynik na koniec</span></a><a class="study-tool" href="#/${s.id}/sciaga"><strong>Ściąga przed egzaminem</strong><span>Pojęcia, przepisy, terminy i pułapki z testów na kilku stronach</span></a></div>` : ''}`;
   }
 
   async function renderStudyTool(s, kind) {
