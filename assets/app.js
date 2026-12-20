@@ -2,11 +2,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=8786161d';
-import { mountNotes } from './notes.js?v=8786161d';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=8786161d';
-import { runTour } from './tour.js?v=8786161d';
-import { mountExam, mountCheatsheet } from './exam.js?v=8786161d';
+import { firebaseConfig } from './firebase-config.js?v=a4e4076e';
+import { mountNotes } from './notes.js?v=a4e4076e';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=a4e4076e';
+import { runTour } from './tour.js?v=a4e4076e';
+import { mountExam, mountCheatsheet } from './exam.js?v=a4e4076e';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -334,7 +334,7 @@ import { mountExam, mountCheatsheet } from './exam.js?v=8786161d';
       <div id="subjects-grid" class="${lockedCards ? 'has-lock' : ''}"><div class="grid">${openCards}</div>${lockedCards ? `<div class="lockwrap"><div class="grid">${lockedCards}</div><div class="lockmsg"><div>Bliknij na piwko, żeby odblokować 🍺<small>781 202 299 <button type="button" class="ghost small" id="copy-blik">Kopiuj</button></small></div></div></div>` : ''}</div>
       <div class="notes-pair">
         <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
-        <section class="block" id="all-hl"><details class="hl-main"><summary class="block-title"><span class="icon">🖍</span>Moje podkreślenia</summary><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></details></section>
+        <section class="block" id="all-hl"><h2 class="block-title"><span class="icon">🖍</span>Moje podkreślenia</h2><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></section>
       </div>
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');

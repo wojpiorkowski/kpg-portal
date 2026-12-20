@@ -465,7 +465,6 @@ details.hl-lesson > summary { cursor: pointer; font-size: .85rem; font-weight: 6
 .complete-btn { font-size: 1.05rem; padding: 12px 22px; }
 .complete-box a.ghost { text-decoration: none; }
 
-details.hl-main > summary { cursor: pointer; font-size: 1.3rem; font-weight: 700; margin: 0 0 8px; }
 
 /* Zablokowane moduły: jedna wspólna ramka i komunikat */
 .lockwrap { position: relative; border: 2px dashed #c9a24a; border-radius: 18px; padding: 14px; margin-top: 18px; background: rgba(201,162,74,.06); }
