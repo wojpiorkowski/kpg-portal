@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=a9fbd5ac';
-import { mountNotes } from './notes.js?v=a9fbd5ac';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=a9fbd5ac';
-import { runTour } from './tour.js?v=a9fbd5ac';
+import { firebaseConfig } from './firebase-config.js?v=f96049bd';
+import { mountNotes } from './notes.js?v=f96049bd';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=f96049bd';
+import { runTour } from './tour.js?v=f96049bd';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -470,11 +470,12 @@ import { runTour } from './tour.js?v=a9fbd5ac';
     }
     store.set(`seen:${s.id}:${l.n}`, Date.now());
     const f = (name) => (name && has(`${dir}/${name}`) ? `${dir}/${name}` : null);
-    const audio = f(data.audio), info = f(data.infographic);
+    const audio = f(data.audio), info = f(data.infographic), comic = f(data.comic);
     const sections = [
       info && ['infografika', 'Infografika'],
       audio && ['audio', 'Podsumowanie audio'],
       data.report_html && ['raport', 'Raport'],
+      comic && ['komiks', 'Komiks'],
       data.flashcards?.length && ['fiszki', 'Fiszki'],
       data.quiz?.length && ['test', 'Test sprawdzający'],
     ].filter(Boolean);
@@ -493,6 +494,7 @@ import { runTour } from './tour.js?v=a9fbd5ac';
           ${info ? `<section class="block" id="infografika"><h2 class="block-title"><span class="icon">▦</span>Infografika</h2><div class="figure" id="info-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${audio ? `<section class="block" id="audio"><h2 class="block-title"><span class="icon">♪</span>Podsumowanie audio</h2><div id="audio-slot" class="loading">Odszyfrowuję nagranie…</div></section>` : ''}
           ${data.report_html ? `<section class="block" id="raport"><h2 class="block-title"><span class="icon">¶</span>Raport</h2><article class="report">${data.report_html}</article><div id="read-end" class="read-end"></div></section>` : ''}
+          ${comic ? `<section class="block" id="komiks"><h2 class="block-title"><span class="icon">☺</span>Komiks</h2><div class="figure" id="comic-slot"><div class="loading">Odszyfrowuję…</div></div></section>` : ''}
           ${data.flashcards?.length ? `<section class="block" id="fiszki"><h2 class="block-title"><span class="icon">⇄</span>Fiszki</h2><div id="fc-slot"></div></section>` : ''}
           ${data.quiz?.length ? `<section class="block" id="test"><h2 class="block-title"><span class="icon">✓</span>Test sprawdzający</h2><div id="quiz-slot"></div></section>` : ''}
           <section class="complete-box" id="complete-box"></section>
@@ -563,6 +565,7 @@ import { runTour } from './tour.js?v=a9fbd5ac';
     }
     if (data.flashcards?.length) mountFlashcards($('#fc-slot'), data.flashcards, `${s.id}:${l.n}`);
     if (data.quiz?.length) mountQuiz($('#quiz-slot'), data.quiz, s.id, l.n);
+    if (comic) mountImage($('#comic-slot'), comic, 'Komiks: ' + l.title);
     if (info) mountImage($('#info-slot'), info, 'Infografika: ' + l.title);
     if (audio) blobUrl(audio).then((url) => {
       $('#audio-slot').outerHTML = `<audio controls preload="metadata" src="${url}"></audio><div class="figure-actions"><a class="ghost small" href="${url}" download="lekcja-${pad(l.n)}-audio.${audio.split('.').pop()}">Pobierz audio</a></div>`;

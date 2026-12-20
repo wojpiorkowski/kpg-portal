@@ -85,6 +85,13 @@ def main():
     stamps_file = src / ".build-stamps.json"
     stamps = json.loads(stamps_file.read_text()) if stamps_file.exists() else {}
     wanted = set()
+    # Pliki już opublikowane, których nie ma w folderze z treścią (np. nowy kontener): .keep-files.json = {ścieżka: nazwa}
+    # (mapa „files” z odszyfrowanego katalogu). Zostają w repo i w manifeście, nic ich nie kasuje.
+    keep_file = src / ".keep-files.json"
+    if keep_file.exists():
+        for rel, name in json.loads(keep_file.read_text()).items():
+            manifest[rel] = name
+            wanted.add(name)
     for path in sorted(src.rglob("*")):
         if path.is_dir() or path.name.startswith("."):
             continue

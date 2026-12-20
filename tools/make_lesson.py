@@ -7,6 +7,7 @@ Użycie:
 Surowe pliki (nazwy ustala konwencja pobierania, prefiks to Lxx):
     Lxx_raport.md            raport (Markdown) skopiowany z NotebookLM
     Lxx_test.json            {"quiz":[...]} z NotebookLM (answerOptions, rationale, hint)
+    Lxx_komiks.png           komiks (na końcu raportu, przed testem)
     Lxx_fiszki.json          [{"front","back"}, ...]
     Lxx_audio.m4a            albo Lxx_audio.part1, Lxx_audio.part2, ... (sklejane po kolei)
     Lxx_infografika.png      pobrana infografika
@@ -158,6 +159,9 @@ def main():
     quiz = raw / f"{p}_test.json"
     if quiz.exists():
         lesson["quiz"] = strip_cites(json.loads(quiz.read_text(encoding="utf-8"))["quiz"])
+        import random  # tasujemy kolejność odpowiedzi, by poprawne nie były zawsze na tej samej pozycji
+        for q in lesson["quiz"]:
+            random.shuffle(q["answerOptions"])
 
     mini = raw / f"{p}_mini.json"
     if mini.exists():
@@ -183,6 +187,13 @@ def main():
         im = Image.open(png).convert("RGB")
         im.save(out / "infographic.jpg", "JPEG", quality=86, optimize=True)
         lesson["infographic"] = "infographic.jpg"
+
+    comic = raw / f"{p}_komiks.png"
+    if comic.exists():
+        from PIL import Image
+        im = Image.open(comic).convert("RGB")
+        im.save(out / "comic.jpg", "JPEG", quality=88, optimize=True)
+        lesson["comic"] = "comic.jpg"
 
     (out / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False), encoding="utf-8")
 
