@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=f96049bd';
-import { mountNotes } from './notes.js?v=f96049bd';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=f96049bd';
-import { runTour } from './tour.js?v=f96049bd';
+import { firebaseConfig } from './firebase-config.js?v=07ea3be5';
+import { mountNotes } from './notes.js?v=07ea3be5';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=07ea3be5';
+import { runTour } from './tour.js?v=07ea3be5';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -88,7 +88,7 @@ import { runTour } from './tour.js?v=f96049bd';
       const me = await getDoc(doc(db, 'users', email));
       if (!me.exists()) throw new Error('no-access');
       state.role = me.data().role;
-      state.unlocked = state.role === 'admin' || me.data().unlocked === true;
+      state.unlocked = state.role === 'admin' ? me.data().unlocked !== false : me.data().unlocked === true;
       const secret = await getDoc(doc(db, 'secrets', 'content'));
       state.key = await KPG.importPrivate(secret.data().pkcs8);
       const buf = await fetchBin('catalog.bin');
@@ -853,7 +853,7 @@ import { runTour } from './tour.js?v=f96049bd';
         <tr data-email="${esc(r.email)}">
           <td class="email">${esc(r.email)}${r.email === me ? ' <span class="tag">Ty</span>' : ''}</td>
           <td>${r.email === me ? 'Administrator' : `<select data-role><option value="user"${r.role !== 'admin' ? ' selected' : ''}>Użytkownik</option><option value="admin"${r.role === 'admin' ? ' selected' : ''}>Administrator</option></select>`}</td>
-          <td>${r.role === 'admin' ? '<span class="muted">zawsze</span>' : `<label class="unlock"><input type="checkbox" data-unlock${r.unlocked ? ' checked' : ''}> odblokowane</label>`}</td>
+          <td><label class="unlock"><input type="checkbox" data-unlock${(r.role === 'admin' ? r.unlocked !== false : r.unlocked) ? ' checked' : ''}> odblokowane</label></td>
           <td>${r.email === me ? '' : '<button class="ghost small" data-del>Usuń</button>'}</td>
         </tr>`).join('');
     };
@@ -877,7 +877,7 @@ import { runTour } from './tour.js?v=f96049bd';
     $('#users').addEventListener('change', async (ev) => {
       const cb = ev.target.closest('[data-unlock]'); if (!cb) return;
       const email = cb.closest('tr').dataset.email;
-      try { await setDoc(doc(db, 'users', email), { unlocked: cb.checked }, { merge: true }); } catch (e) { cb.checked = !cb.checked; fail(e); }
+      try { await setDoc(doc(db, 'users', email), { unlocked: cb.checked }, { merge: true }); if (email === me) state.unlocked = cb.checked; } catch (e) { cb.checked = !cb.checked; fail(e); }
     });
     $('#users').addEventListener('click', async (ev) => {
       if (!ev.target.closest('[data-del]')) return;
