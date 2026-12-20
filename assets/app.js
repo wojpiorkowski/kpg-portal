@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=7189897e';
-import { mountNotes } from './notes.js?v=7189897e';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=7189897e';
-import { runTour } from './tour.js?v=7189897e';
+import { firebaseConfig } from './firebase-config.js?v=f0114bb2';
+import { mountNotes } from './notes.js?v=f0114bb2';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=f0114bb2';
+import { runTour } from './tour.js?v=f0114bb2';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -300,7 +300,9 @@ import { runTour } from './tour.js?v=7189897e';
   function renderHome() {
     crumbs([]);
     document.title = 'Portal KPG';
-    const cards = state.catalog.subjects.map((s) => {
+    const hasReady = (s) => s.lessons.some((l) => l.ready);
+    const ordered = state.catalog.subjects.slice().sort((a, b) => hasReady(b) - hasReady(a));
+    const cards = ordered.map((s) => {
       const ready = s.lessons.filter((l) => l.ready).length;
       const done = s.lessons.filter((l) => lessonStats(s.id, l.n).completed).length;
       const total = s.lessons.length || 10;
