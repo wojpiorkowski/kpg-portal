@@ -475,3 +475,46 @@ details.hl-main > summary { cursor: pointer; font-size: 1.3rem; font-weight: 700
 .lockmsg small { display: block; font-weight: 600; color: inherit; font-size: inherit; margin-top: 4px; }
 label.mod-unlock { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .lockmsg button { pointer-events: auto; margin-left: 8px; font-size: .9rem; font-weight: 400; }
+
+/* egzamin próbny, ściąga */
+.study-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 0 0 24px; }
+.study-tool { display: block; padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); background: var(--surface); text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
+.study-tool:hover { border-color: var(--navy-2); }
+.study-tool strong { display: block; font: 600 1.15rem var(--serif); color: var(--navy); margin-bottom: 4px; }
+.study-tool span { color: var(--ink-2); font-size: .92rem; }
+.exam-setup fieldset, .cs-tools fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0; padding: 10px 14px; }
+.exam-lessons label { display: block; padding: 3px 0; }
+.exam-row, .cs-tools { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin: 14px 0; }
+.cs-tools > p { flex: 1 1 100%; margin: 0; }
+.cs-pick label { margin-right: 12px; }
+.exam-row select, .cs-tools select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.exam-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 18px; align-items: center; padding: 10px 14px; margin: 0 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.exam-bar .primary { margin-left: auto; }
+.exam-clock { font: 600 1.4rem var(--serif); font-variant-numeric: tabular-nums; }
+.exam-clock.low { color: var(--bad); }
+.exam .q, #tool-slot .q { margin-bottom: 22px; }
+#tool-slot .opt { display: block; width: 100%; text-align: left; }
+#tool-slot div.opt { cursor: default; }
+.q-bad { border-left: 3px solid var(--bad); padding-left: 12px; }
+.q-ok { border-left: 3px solid var(--ok); padding-left: 12px; }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.cs-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start; }
+.cs-lesson { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface); break-inside: avoid; font-size: .9rem; }
+.cs-lesson h3 { font: 600 1.05rem var(--serif); margin: 0 0 6px; color: var(--navy); }
+.cs-lesson h3 span { display: inline-block; background: var(--navy); color: var(--surface); border-radius: 6px; padding: 0 7px; margin-right: 8px; font-size: .85rem; }
+.cs-lesson h4 { margin: 10px 0 4px; font: 600 .78rem var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--gold); }
+.cs-heads { margin: 0; color: var(--muted); font-size: .82rem; }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.cs-chips span { background: var(--surface-2); border-radius: 6px; padding: 1px 7px; font-size: .84rem; }
+.cs-chips.art span { background: var(--gold-soft); color: #4a3a10; }
+.cs-lesson ul { margin: 0; padding-left: 18px; }
+.cs-lesson li { margin: 2px 0; }
+.cs-traps em { color: var(--bad); font-style: normal; font-weight: 600; }
+@media print {
+  header, .no-print, #fb-fab, #crumbs, .hero, footer { display: none !important; }
+  body { background: #fff; color: #000; }
+  .cs-body { display: block; columns: 2; column-gap: 12px; }
+  .cs-lesson { border: 1px solid #999; margin-bottom: 8px; padding: 6px 8px; font-size: 8.5pt; box-shadow: none; }
+  .cs-lesson h4 { margin: 4px 0 2px; font-size: 7pt; }
+  .cs-chips span { background: #eee !important; font-size: 8pt; }
+}
