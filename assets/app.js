@@ -2,15 +2,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=cb037bb4';
-import { mountNotes } from './notes.js?v=cb037bb4';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=cb037bb4';
-import { runTour } from './tour.js?v=cb037bb4';
+import { firebaseConfig } from './firebase-config.js?v=f96049bd';
+import { mountNotes } from './notes.js?v=f96049bd';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=f96049bd';
+import { runTour } from './tour.js?v=f96049bd';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
   const view = $('#view');
-  const state = { key: null, catalog: null, user: null, role: null, urls: new Map() };
+  const FREE_SUBJECTS = ['umowy', 'prawo-karno-gospodarcze'];
+  const state = { unlocked: false, key: null, catalog: null, user: null, role: null, urls: new Map() };
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
@@ -77,7 +78,7 @@ import { runTour } from './tour.js?v=cb037bb4';
   $('#logout').onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, async (user) => {
-    state.key = null; state.catalog = null; state.user = user; state.role = null;
+    state.key = null; state.catalog = null; state.user = user; state.role = null; state.unlocked = false;
     state.urls.forEach((u) => URL.revokeObjectURL(u)); state.urls.clear();
     if (!user) return showLogin();
     $('#unlock').hidden = true;
@@ -87,6 +88,7 @@ import { runTour } from './tour.js?v=cb037bb4';
       const me = await getDoc(doc(db, 'users', email));
       if (!me.exists()) throw new Error('no-access');
       state.role = me.data().role;
+      state.unlocked = state.role === 'admin' || me.data().unlocked === true;
       const secret = await getDoc(doc(db, 'secrets', 'content'));
       state.key = await KPG.importPrivate(secret.data().pkcs8);
       const buf = await fetchBin('catalog.bin');
@@ -229,6 +231,7 @@ import { runTour } from './tour.js?v=cb037bb4';
     if (parts[0] === 'kalendarz') return renderCalendar();
     if (parts[0] === 'admin') return state.role === 'admin' ? renderAdmin() : renderHome();
     const subject = state.catalog.subjects.find((s) => s.id === parts[0]);
+    if (subject && !isOpen(subject)) return renderHome();
     if (!subject) return renderHome();
     if (parts.length === 1) return renderSubject(subject);
     const lesson = subject.lessons.find((l) => String(l.n) === parts[1]);
@@ -296,11 +299,15 @@ import { runTour } from './tour.js?v=cb037bb4';
     mountUpcoming(box, { schedule: sched, subjects: state.catalog.subjects.map((s) => ({ id: s.id, name: s.name, short: s.short })), prefs, savePrefs });
   }
 
+  const isOpen = (s) => state.unlocked || FREE_SUBJECTS.includes(s.id);
+
   // ---------- strona główna ----------
   function renderHome() {
     crumbs([]);
     document.title = 'Portal KPG';
-    const cards = state.catalog.subjects.map((s) => {
+    const hasReady = (s) => s.lessons.some((l) => l.ready);
+    const ordered = state.catalog.subjects.slice().sort((a, b) => (isOpen(b) - isOpen(a)) || (hasReady(b) - hasReady(a)));
+    const cardOf = (s) => {
       const ready = s.lessons.filter((l) => l.ready).length;
       const done = s.lessons.filter((l) => lessonStats(s.id, l.n).completed).length;
       const total = s.lessons.length || 10;
@@ -313,14 +320,16 @@ import { runTour } from './tour.js?v=cb037bb4';
         <div class="meta">${ready} z ${total} lekcji gotowych · ukończone: ${done} · postęp ${pct}%</div>
         <div class="progress"><span style="width:${pct}%"></span></div>
       </a>`;
-    }).join('');
+    };
+    const openCards = ordered.filter(isOpen).map(cardOf).join('');
+    const lockedCards = ordered.filter((s) => !isOpen(s)).map(cardOf).join('');
     view.innerHTML = `
       <section class="hero">
         <div class="eyebrow">Konsulting Prawny i Gospodarczy · semestr I</div>
         <h1>Twoje lekcje</h1>
         <p>Każdy przedmiot podzielony na tematy. W lekcji: raport do czytania, podsumowanie audio, infografika, fiszki i test na koniec. Wszystko z Twoich notesów NotebookLM.</p>
       </section>
-      <div class="grid" id="subjects-grid">${cards}</div>
+      <div id="subjects-grid" class="${lockedCards ? 'has-lock' : ''}"><div class="grid">${openCards}</div>${lockedCards ? `<div class="lockwrap"><div class="grid">${lockedCards}</div><div class="lockmsg"><div>Bliknij na piwko, żeby odblokować 🍺<small>781 202 299 <button type="button" class="ghost small" id="copy-blik">Kopiuj</button></small></div></div></div>` : ''}</div>
       <div class="notes-pair">
         <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
         <section class="block" id="all-hl"><details class="hl-main"><summary class="block-title"><span class="icon">🖍</span>Moje podkreślenia</summary><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></details></section>
@@ -328,6 +337,11 @@ import { runTour } from './tour.js?v=cb037bb4';
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');
     $('#tour-open').onclick = () => startTour(false);
+    const cb = $('#copy-blik');
+    if (cb) cb.onclick = async () => {
+      try { await navigator.clipboard.writeText('781202299'); cb.textContent = 'Skopiowano ✓'; } catch (e) { cb.textContent = '781202299'; }
+      setTimeout(() => { cb.textContent = 'Kopiuj'; }, 2000);
+    };
     initTour();
     loadAllNotes();
     loadAllHighlights();
@@ -759,7 +773,7 @@ import { runTour } from './tour.js?v=cb037bb4';
           <button class="primary" type="submit">Dodaj konto</button>
         </form>
         <p class="error" id="admin-error"></p>
-        <table class="users"><thead><tr><th>Konto</th><th>Rola</th><th></th></tr></thead><tbody id="users"><tr><td colspan="3" class="loading">Wczytuję…</td></tr></tbody></table>
+        <table class="users"><thead><tr><th>Konto</th><th>Rola</th><th>Pozostałe moduły</th><th></th></tr></thead><tbody id="users"><tr><td colspan="4" class="loading">Wczytuję…</td></tr></tbody></table>
         <p class="note">Nie możesz usunąć ani zdegradować własnego konta, żeby portal nie został bez administratora.</p>
       </section>
       <section class="block"><h2 class="block-title"><span class="icon">📊</span>Aktywność użytkowników</h2>
@@ -839,6 +853,7 @@ import { runTour } from './tour.js?v=cb037bb4';
         <tr data-email="${esc(r.email)}">
           <td class="email">${esc(r.email)}${r.email === me ? ' <span class="tag">Ty</span>' : ''}</td>
           <td>${r.email === me ? 'Administrator' : `<select data-role><option value="user"${r.role !== 'admin' ? ' selected' : ''}>Użytkownik</option><option value="admin"${r.role === 'admin' ? ' selected' : ''}>Administrator</option></select>`}</td>
+          <td>${r.role === 'admin' ? '<span class="muted">zawsze</span>' : `<label class="unlock"><input type="checkbox" data-unlock${r.unlocked ? ' checked' : ''}> odblokowane</label>`}</td>
           <td>${r.email === me ? '' : '<button class="ghost small" data-del>Usuń</button>'}</td>
         </tr>`).join('');
     };
@@ -849,7 +864,7 @@ import { runTour } from './tour.js?v=cb037bb4';
       const list = [...new Set(($('#new-email').value.toLowerCase().match(/[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+/g) || []))];
       if (!list.length) { $('#admin-error').textContent = 'To nie wygląda na adres e-mail.'; return; }
       try {
-        for (const email of list) await setDoc(doc(db, 'users', email), { role: $('#new-role').value, addedBy: me, addedAt: serverTimestamp() });
+        for (const email of list) await setDoc(doc(db, 'users', email), { role: $('#new-role').value, unlocked: false, addedBy: me, addedAt: serverTimestamp() });
         $('#new-email').value = '';
         await load();
       } catch (e) { fail(e); }
@@ -858,6 +873,11 @@ import { runTour } from './tour.js?v=cb037bb4';
       const sel = ev.target.closest('[data-role]'); if (!sel) return;
       const email = sel.closest('tr').dataset.email;
       try { await setDoc(doc(db, 'users', email), { role: sel.value }, { merge: true }); } catch (e) { fail(e); }
+    });
+    $('#users').addEventListener('change', async (ev) => {
+      const cb = ev.target.closest('[data-unlock]'); if (!cb) return;
+      const email = cb.closest('tr').dataset.email;
+      try { await setDoc(doc(db, 'users', email), { unlocked: cb.checked }, { merge: true }); } catch (e) { cb.checked = !cb.checked; fail(e); }
     });
     $('#users').addEventListener('click', async (ev) => {
       if (!ev.target.closest('[data-del]')) return;

@@ -7,7 +7,8 @@ service cloud.firestore {
     function admin() { return member() && get(/databases/$(database)/documents/users/$(email())).data.role == 'admin'; }
     function validUser() {
       return request.resource.data.role in ['admin', 'user']
-        && request.resource.data.keys().hasOnly(['role', 'addedBy', 'addedAt']);
+        && request.resource.data.keys().hasOnly(['role', 'unlocked', 'addedBy', 'addedAt'])
+        && (!('unlocked' in request.resource.data) || request.resource.data.unlocked is bool);
     }
 
     // Lista kont z dostępem. Identyfikator dokumentu = adres e-mail (małe litery).
