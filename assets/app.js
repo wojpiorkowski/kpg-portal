@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=07ea3be5';
-import { mountNotes } from './notes.js?v=07ea3be5';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=07ea3be5';
-import { runTour } from './tour.js?v=07ea3be5';
+import { firebaseConfig } from './firebase-config.js?v=31f1d270';
+import { mountNotes } from './notes.js?v=31f1d270';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=31f1d270';
+import { runTour } from './tour.js?v=31f1d270';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -853,7 +853,7 @@ import { runTour } from './tour.js?v=07ea3be5';
         <tr data-email="${esc(r.email)}">
           <td class="email">${esc(r.email)}${r.email === me ? ' <span class="tag">Ty</span>' : ''}</td>
           <td>${r.email === me ? 'Administrator' : `<select data-role><option value="user"${r.role !== 'admin' ? ' selected' : ''}>Użytkownik</option><option value="admin"${r.role === 'admin' ? ' selected' : ''}>Administrator</option></select>`}</td>
-          <td><label class="unlock"><input type="checkbox" data-unlock${(r.role === 'admin' ? r.unlocked !== false : r.unlocked) ? ' checked' : ''}> odblokowane</label></td>
+          <td><label class="mod-unlock"><input type="checkbox" data-unlock${(r.role === 'admin' ? r.unlocked !== false : r.unlocked) ? ' checked' : ''}> odblokowane</label></td>
           <td>${r.email === me ? '' : '<button class="ghost small" data-del>Usuń</button>'}</td>
         </tr>`).join('');
     };
