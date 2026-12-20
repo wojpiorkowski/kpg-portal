@@ -2,10 +2,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=3a205ed9';
-import { mountNotes } from './notes.js?v=3a205ed9';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=3a205ed9';
-import { runTour } from './tour.js?v=3a205ed9';
+import { firebaseConfig } from './firebase-config.js?v=7189897e';
+import { mountNotes } from './notes.js?v=7189897e';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=7189897e';
+import { runTour } from './tour.js?v=7189897e';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -257,10 +257,10 @@ import { runTour } from './tour.js?v=3a205ed9';
       box.innerHTML = state.catalog.subjects.filter((s) => bySubj.has(s.id)).map((s) => {
         const rows = bySubj.get(s.id).sort((a, b) => (Number(a.n) - Number(b.n)) || ((a.start || 0) - (b.start || 0)));
         const lessons = [...new Set(rows.map((r) => r.n))];
-        return `<details class="hl-subject" open><summary>${esc(s.name)} <small>(${rows.length})</small></summary>` + lessons.map((n) => {
+        return `<details class="hl-subject"><summary>${esc(s.name)} <small>(${rows.length})</small></summary>` + lessons.map((n) => {
           const group = rows.filter((r) => r.n === n);
           const les = group[0].lesson;
-          return `<details class="hl-lesson" open><summary>Lekcja ${esc(n)}${les ? ': ' + esc(les.title) : ''} <small>(${group.length})</small></summary>` + group.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><blockquote>${esc(r.quote)}</blockquote></a>`).join('') + '</details>';
+          return `<details class="hl-lesson"><summary>Lekcja ${esc(n)}${les ? ': ' + esc(les.title) : ''} <small>(${group.length})</small></summary>` + group.map((r) => `<a class="note-item hl-item" href="#/${r.sid}/${r.n}" data-goto="${esc(r.id)}"><blockquote>${esc(r.quote)}</blockquote></a>`).join('') + '</details>';
         }).join('') + '</details>';
       }).join('');
       box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('kpg:goto', a.dataset.goto); } catch (e) { /* nic */ } }));
@@ -323,7 +323,7 @@ import { runTour } from './tour.js?v=3a205ed9';
       <div class="grid" id="subjects-grid">${cards}</div>
       <div class="notes-pair">
         <section class="block" id="all-notes"><h2 class="block-title"><span class="icon">✎</span>Moje notatki</h2><div id="all-notes-list" class="loading">Wczytuję notatki…</div></section>
-        <section class="block" id="all-hl"><h2 class="block-title"><span class="icon">🖍</span>Moje podkreślenia</h2><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></section>
+        <section class="block" id="all-hl"><details class="hl-main"><summary class="block-title"><span class="icon">🖍</span>Moje podkreślenia</summary><div id="all-hl-list" class="loading">Wczytuję podkreślenia…</div></details></section>
       </div>
       <section class="block"><h2 class="block-title"><span class="icon">▦</span>Plan i zaliczenia</h2><div id="home-cal" class="loading">Wczytuję plan…</div></section>`;
     $('.hero', view).insertAdjacentHTML('beforeend', '<button class="ghost small" id="tour-open" type="button">Jak korzystać z portalu</button>');

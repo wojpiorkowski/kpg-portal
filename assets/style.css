@@ -464,3 +464,5 @@ details.hl-lesson > summary { cursor: pointer; font-size: .85rem; font-weight: 6
 .complete-box.is-done { border-color: var(--gold); }
 .complete-btn { font-size: 1.05rem; padding: 12px 22px; }
 .complete-box a.ghost { text-decoration: none; }
+
+details.hl-main > summary { cursor: pointer; font-size: 1.3rem; font-weight: 700; margin: 0 0 8px; }
