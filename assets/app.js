@@ -2,10 +2,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, orderBy, limit, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=31f1d270';
-import { mountNotes } from './notes.js?v=31f1d270';
-import { mountCalendar, mountUpcoming } from './calendar.js?v=31f1d270';
-import { runTour } from './tour.js?v=31f1d270';
+import { firebaseConfig } from './firebase-config.js?v=8786161d';
+import { mountNotes } from './notes.js?v=8786161d';
+import { mountCalendar, mountUpcoming } from './calendar.js?v=8786161d';
+import { runTour } from './tour.js?v=8786161d';
+import { mountExam, mountCheatsheet } from './exam.js?v=8786161d';
 
 {
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -234,6 +235,7 @@ import { runTour } from './tour.js?v=31f1d270';
     if (subject && !isOpen(subject)) return renderHome();
     if (!subject) return renderHome();
     if (parts.length === 1) return renderSubject(subject);
+    if (parts[1] === 'egzamin' || parts[1] === 'sciaga') return renderStudyTool(subject, parts[1]);
     const lesson = subject.lessons.find((l) => String(l.n) === parts[1]);
     if (!lesson || !lesson.ready) return renderSubject(subject);
     return renderLesson(subject, lesson);
@@ -438,8 +440,19 @@ import { runTour } from './tour.js?v=31f1d270';
         ${s.info ? `<p>${esc(s.info)}</p>` : ''}
         <div class="subject-progress"><div class="progress"><span style="width:${subjectPct(s)}%"></span></div><span class="muted">Postęp w przedmiocie: ${subjectPct(s)}%</span></div>
       </section>
+      ${s.lessons.some((l) => l.ready) ? `<div class="study-tools"><a class="study-tool" href="#/${s.id}/egzamin"><strong>Egzamin próbny</strong><span>Losowe pytania z całego przedmiotu, limit czasu i wynik na koniec</span></a><a class="study-tool" href="#/${s.id}/sciaga"><strong>Ściąga przed egzaminem</strong><span>Pojęcia, przepisy, terminy i pułapki z testów na kilku stronach</span></a></div>` : ''}
       ${credit}
       <ol class="lesson-list">${items}</ol>`;
+  }
+
+  async function renderStudyTool(s, kind) {
+    const exam = kind === 'egzamin';
+    crumbs([{ label: s.name, href: '#/' + s.id }, { label: exam ? 'Egzamin próbny' : 'Ściąga' }]);
+    document.title = `${exam ? 'Egzamin próbny' : 'Ściąga'} · ${s.name} · Portal KPG`;
+    view.innerHTML = `<section class="hero"><div class="eyebrow">${esc(s.name)}</div><h1>${exam ? 'Egzamin próbny' : 'Ściąga przed egzaminem'}</h1></section><div id="tool-slot"></div>`;
+    const loadLesson = (l) => loadJSON(lessonDir(s.id, l.n) + '/lesson.json');
+    try { await (exam ? mountExam : mountCheatsheet)($('#tool-slot'), { subject: s, loadLesson, store }); }
+    catch (e) { console.warn(e); $('#tool-slot').innerHTML = '<p class="error">Nie udało się wczytać materiałów.</p>'; }
   }
 
   async function mountImage(el, rel, alt) {
